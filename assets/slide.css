@@ -1,0 +1,58 @@
+/* JUZ40 question slide — 1920×1080, matches the Figma «Frame 4» template */
+@font-face{font-family:'J40';src:url(fonts/JUZ40-Regular.otf) format('opentype');font-weight:400;font-display:block}
+@font-face{font-family:'J40';src:url(fonts/JUZ40-Medium.otf) format('opentype');font-weight:500;font-display:block}
+@font-face{font-family:'J40';src:url(fonts/JUZ40-Bold.otf) format('opentype');font-weight:700;font-display:block}
+@font-face{font-family:'J40sym';src:url(fonts/sym.ttf) format('truetype');unicode-range:U+2227-2228,U+2261,U+2295,U+221A,U+2032-2033,U+221E,U+2071,U+207F;font-display:block}
+@font-face{font-family:'InterD';src:url(fonts/InterDisplay-Regular.otf) format('opentype');font-weight:400;font-display:block}
+@font-face{font-family:'JMono';src:url(fonts/DejaVuSansMono.ttf) format('truetype');font-display:block}
+
+.slide{position:relative;width:1920px;height:1080px;overflow:hidden;background:#fff;font-weight:400;font-family:'J40','J40sym','InterD',system-ui,sans-serif;color:#000;
+  -webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box}
+.slide *{box-sizing:border-box}
+.slide .bg{position:absolute;inset:0;width:1920px;height:1080px}
+
+/* header */
+.slide .hdr{position:absolute;left:88px;top:70px;height:84px;display:flex;gap:7px}
+.slide .hcard{height:84px;min-width:254px;padding:12px 22px 0 19px;background:#fff;border-left:3px solid #17404E;border-radius:12px 0 0 12px;
+  box-shadow:0 4px 14px rgba(23,64,78,.08)}
+.slide .subj{display:flex;align-items:center;gap:6px;height:22px;font-size:19px;color:#51707A}
+.slide .subj img{height:19px;display:block}
+.slide .subj i{display:block;width:2px;height:18px;background:#17404E;border-radius:1px}
+.slide .who{font-size:30px;line-height:40px;margin-top:3px;white-space:nowrap}
+.slide .tag{height:84px;min-width:104px;padding:0 14px;display:flex;align-items:center;justify-content:center;background:#17404E;color:#fff;font-size:27px;border-radius:0 14px 14px 0}
+.slide .logo{position:absolute;right:88px;top:92px;height:38px}
+
+/* question card */
+.slide .qcard{position:absolute;left:88px;right:88px;top:214px;min-height:153px;padding:32px 36px 34px 27px;background:#fff;border-left:3px solid #17404E;
+  border-radius:14px;box-shadow:0 4px 16px rgba(23,64,78,.07)}
+.slide .qn{font-size:27px;line-height:34px;color:#17404E}
+.slide .qt{font-size:35px;line-height:1.3;margin-top:12px;padding-left:9px}
+.slide .qt pre{font-family:'JMono',monospace;font-size:28px;line-height:1.35;background:#F3F8F9;border-radius:10px;padding:16px 20px;margin:14px 0 0;white-space:pre-wrap}
+
+/* options */
+.slide .opts{position:absolute;left:118px;right:120px;display:flex;flex-direction:column;gap:8px}
+.slide .opt{display:flex;align-items:flex-start;gap:16px;font-size:37px;line-height:44px}
+.slide .opt b{flex:none;width:30px;height:30px;margin-top:8px;border:2px solid #17404E;border-radius:4px;display:flex;align-items:center;justify-content:center;
+  font-weight:400;font-size:17px;color:#17404E;background:rgba(255,255,255,.6)}
+.slide .opt span{max-width:1640px}
+.slide .opts.mono .opt span{font-family:'JMono',monospace;font-size:.86em;white-space:pre-wrap}
+
+/* fitting steps */
+.slide[data-fit="1"] .qt{font-size:32px}.slide[data-fit="1"] .qt pre{font-size:25px}.slide[data-fit="2"] .qt pre{font-size:22px;padding:12px 16px}.slide[data-fit="3"] .qt pre{font-size:19px;padding:10px 14px}.slide[data-fit="1"] .opt{font-size:34px;line-height:40px}
+.slide[data-fit="2"] .qt{font-size:29px}.slide[data-fit="2"] .opt{font-size:30px;line-height:36px}.slide[data-fit="2"] .opt b{margin-top:4px}
+.slide[data-fit="3"] .qt{font-size:26px}.slide[data-fit="3"] .opt{font-size:27px;line-height:32px}.slide[data-fit="3"] .opt b{margin-top:2px}
+
+/* answer key */
+.slide .akhead{position:absolute;left:88px;right:88px;top:214px;padding:26px 36px 26px 27px;background:#fff;border-left:3px solid #17404E;border-radius:14px;
+  box-shadow:0 4px 16px rgba(23,64,78,.07)}
+.slide .akhead h2{margin:0;font-weight:400;font-size:40px}
+.slide .akhead p{margin:6px 0 0;font-size:24px;color:#51707A}
+.slide .akgrid{position:absolute;left:88px;right:88px;top:368px;bottom:60px;display:grid;grid-template-columns:repeat(10,1fr);grid-auto-flow:column;
+  grid-template-rows:repeat(10,1fr);gap:8px 14px}
+.slide .ak{display:flex;align-items:center;gap:12px;background:#fff;border:1.5px solid #DCE9EC;border-radius:10px;padding:0 14px;font-size:28px}
+.slide .ak .n{min-width:44px;color:#51707A;font-size:24px}
+.slide .ak .l{font-weight:500;width:40px;height:40px;border-radius:8px;background:#17404E;color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px}
+.slide .ak .lv{margin-left:auto;font-size:18px;color:#8AA3AA}
+/* html2canvas capture: shadows render as grey fills, so replace them with a hairline */
+.cap .slide .hcard,.cap .slide .qcard,.cap .slide .akhead{box-shadow:none;border:1px solid #E3ECEF;border-left:3px solid #17404E}
+.cap .slide .hcard{border-right:none}
