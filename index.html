@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JUZ40 · Сұрақ конструкторы</title>
+<link rel="stylesheet" href="assets/slide.css">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <img src="assets/logo.png" alt="JUZ40">
+    <div><h1>Сұрақ конструкторы</h1><p>Информатика · ҰБТ · 20 апта · әр аптада 200 сұрақ (100 A · 60 B · 40 C) · бірнеше аптаны біріктіруге болады</p></div>
+  </header>
+
+  <main class="wrap">
+    <section class="panel">
+      <div class="f"><span>1. Апталар (тақырыптар) <em id="wkCount" class="wkc"></em></span>
+        <div class="wkbar"><button id="wkAll" type="button">Барлығын таңдау</button><button id="wkNone" type="button">Тазалау</button></div>
+        <div id="weeks" class="weeks"></div>
+      </div>
+      <div id="weekInfo" class="winfo"></div>
+
+      <label class="f"><span>2. Куратордың аты-жөні</span><input id="name" placeholder="Мысалы: Лазар Ақманар" maxlength="28"></label>
+      <label class="f"><span>Белгі (оң жақ тақташа)</span><input id="tag" value="SMART" maxlength="12"></label>
+
+      <div class="f"><span>3. Сұрақ саны</span>
+        <div class="cnts">
+          <label class="cnt lvA"><em>A деңгей</em><input id="nA" type="number" min="0" max="100" value="10"><small>/ 100</small></label>
+          <label class="cnt lvB"><em>B деңгей</em><input id="nB" type="number" min="0" max="60" value="6"><small>/ 60</small></label>
+          <label class="cnt lvC"><em>C деңгей</em><input id="nC" type="number" min="0" max="40" value="4"><small>/ 40</small></label>
+        </div>
+        <div class="presets">
+          <button data-p="10,6,4">20</button><button data-p="15,9,6">30</button><button data-p="20,12,8">40</button><button data-p="25,15,10">50</button><button data-p="100,60,40" data-all="1">Барлығы</button>
+        </div>
+      </div>
+
+      <div class="f"><span>Реті</span>
+        <div class="seg"><label><input type="radio" name="ord" value="level" checked> A → B → C</label><label><input type="radio" name="ord" value="mix"> Аралас</label></div>
+      </div>
+      <label class="f"><span>Нұсқа нөмірі <i title="Бірдей нөмір мен сан → бірдей сұрақтар">?</i></span>
+        <div class="seed"><input id="seed" type="number" min="1" max="9999"><button id="dice" title="Жаңа нұсқа">🎲</button></div></label>
+
+      <button id="go" class="primary">Сұрақтарды құрастыру</button>
+      <div id="dl" class="dl" hidden>
+        <button id="pdfAll" class="primary dark">⬇ PDF жүктеу: сұрақтар + жауаптар</button>
+        <button id="pdfQ">⬇ PDF жүктеу: тек сұрақтар</button>
+        <button id="pdfA">⬇ PDF жүктеу: тек жауаптар</button>
+        <button id="txtA">⬇ Жауаптар файлы (.txt)</button>
+        <div id="prog" class="prog" hidden><div><i></i></div><span></span></div>
+        <button id="prnt" class="ghost">🖨 Браузер арқылы басып шығару</button>
+        <p class="hint">PDF файл тікелей жүктеледі (телефоннан да). Өте көп сұрақ болса (300+), «Браузер арқылы басып шығару» жылдамырақ: Принтер → «Сохранить как PDF», Поля — «Нет».</p>
+      </div>
+    </section>
+
+    <section class="out">
+      <div id="summary" class="summary">Апта мен сұрақ санын таңдап, «Сұрақтарды құрастыру» батырмасын бас.</div>
+      <div id="grid" class="grid"></div>
+    </section>
+  </main>
+</div>
+<div id="print"></div>
+
+<script src="data/weeks.js"></script>
+<script src="data/w01.js"></script>
+<script src="assets/lib/html2canvas.min.js"></script>
+<script src="assets/lib/jspdf.umd.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
