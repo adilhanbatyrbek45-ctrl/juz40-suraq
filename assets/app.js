@@ -1,11 +1,28 @@
 /* JUZ40 сұрақ конструкторы */
 (() => {
-const READY = Array.from({length: 20}, (_, i) => i + 1);                       // weeks whose data/wNN.js exists
-const NEED = {A: 100, B: 60, C: 40};
 const $ = s => document.querySelector(s);
 const LS = 'juz40-qgen-v1';
-const st = Object.assign({weeks: [1], name: '', tag: 'SMART', nA: 10, nB: 6, nC: 4, ord: 'level'}, JSON.parse(localStorage.getItem(LS) || '{}'));
-if (!Array.isArray(st.weeks) || !st.weeks.length) st.weeks = [st.week || 1];
+/* subjects: each has its own weeks list, data files and slide theme */
+const SUBJ = {
+  inf: {name: 'Информатика', short: 'Информатика', file: w => `data/w${pad(w)}.js`, key: w => w, weeks: () => window.WEEKS, cls: '', icon: 'assets/icon.png'},
+  hist: {name: 'Қазақстан тарихы', short: 'Тарих', file: w => `data/hist/h${pad(w)}.js`, key: w => 'h' + w, weeks: () => window.HWEEKS, cls: 'hist', icon: 'assets/icon_hist.png', eras: () => window.HERAS}
+};
+const st = Object.assign({subj: 'inf', wk: {}, mode: 'week', eras: [1], name: '', tag: 'SMART', nA: 10, nB: 6, nC: 4, ord: 'level'}, JSON.parse(localStorage.getItem(LS) || '{}'));
+if (!SUBJ[st.subj]) st.subj = 'inf';
+if (!st.wk.inf) st.wk.inf = Array.isArray(st.weeks) && st.weeks.length ? st.weeks : [1];
+if (!st.wk.hist) st.wk.hist = [1];
+delete st.weeks;
+const S = () => SUBJ[st.subj];
+const WK = () => S().weeks();
+const eraMode = () => st.subj === 'hist' && st.mode === 'era';
+/* currently selected weeks (in era mode: all weeks of the chosen eras) */
+function curWeeks() {
+  if (eraMode()) return [...new Set(st.eras.flatMap(e => (HERAS.find(x => x.n === e) || {weeks: []}).weeks))].sort((a, b) => a - b);
+  return st.wk[st.subj].slice();
+}
+const wInfo = n => WK().find(x => x.n === n);
+const cntOf = (n, L) => { const x = wInfo(n); return x && x.cnt ? x.cnt[L] : {A: 100, B: 60, C: 40}[L]; };
+const avail = L => curWeeks().reduce((s, n) => s + cntOf(n, L), 0);
 let sel = [];          // selected items in order
 let meta = null;       // {weeks, seed, cnt}
 let showAll = false;
@@ -16,20 +33,23 @@ function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79
 function shuffle(arr, r) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
 function save() { localStorage.setItem(LS, JSON.stringify(st)); }
+function bank(w, subj) { const sb = SUBJ[subj || st.subj]; return window.QBANK && QBANK[sb.key(w)]; }
 function loadWeek(w) {
+  const subj = st.subj, sb = SUBJ[subj];
   return new Promise((ok, bad) => {
-    if (window.QBANK && QBANK[w]) return ok(QBANK[w]);
-    const s = document.createElement('script'); s.src = `data/w${pad(w)}.js`;
-    s.onload = () => (window.QBANK && QBANK[w]) ? ok(QBANK[w]) : bad(); s.onerror = bad; document.head.appendChild(s);
+    if (bank(w, subj)) return ok(bank(w, subj));
+    const s = document.createElement('script'); s.src = sb.file(w);
+    s.onload = () => bank(w, subj) ? ok(bank(w, subj)) : bad(); s.onerror = bad; document.head.appendChild(s);
   });
 }
 
 /* ---------- slide builders ---------- */
-function frame() {
-  const s = el('div', 'slide');
-  const bg = el('img', 'bg'); bg.src = 'assets/bg.svg'; s.appendChild(bg);
+function frame(subj) {
+  const sb = SUBJ[subj || (meta && meta.subj) || st.subj];
+  const s = el('div', 'slide' + (sb.cls ? ' ' + sb.cls : ''));
+  const bg = el('img', 'bg'); bg.src = sb.cls ? 'assets/bg_hist.svg' : 'assets/bg.svg'; s.appendChild(bg);
   const h = el('div', 'hdr'), c = el('div', 'hcard'), sub = el('div', 'subj');
-  const ic = el('img'); ic.src = 'assets/icon.png'; sub.append(ic, el('i'), el('span', null, 'Информатика'));
+  const ic = el('img'); ic.src = sb.icon; sub.append(ic, el('i'), el('span', null, sb.name));
   c.append(sub, el('div', 'who', st.name.trim() || 'Куратор'));
   h.append(c, el('div', 'tag', st.tag.trim() || 'SMART'));
   const lg = el('img', 'logo'); lg.src = 'assets/logo.png';
@@ -59,8 +79,12 @@ function fit(s) {          // place options under the card and shrink text if ne
   }
 }
 function weeksLabel(ws, long) {
+  if (meta && meta.eras && meta.eras.length && ws === meta.weeks) {
+    const names = meta.eras.map(e => HERAS.find(x => x.n === e).title);
+    return meta.eras.length === 5 ? 'Барлық дәуірлер' : names.join(', ');
+  }
   if (ws.length === 20) return 'Барлық 20 апта';
-  if (ws.length === 1) { const W = WEEKS.find(w => w.n === ws[0]); return `${ws[0]}-апта` + (long && W ? ` · ${W.title}` : ''); }
+  if (ws.length === 1) { const W = WK().find(w => w.n === ws[0]); return `${ws[0]}-апта` + (long && W ? ` · ${W.title}` : ''); }
   // compress ranges: 1-3, 5, 7-9
   const parts = []; let a = ws[0], b = ws[0];
   for (const w of ws.slice(1).concat([null])) {
@@ -75,7 +99,7 @@ function keySlides(list) {
     const s = frame(), part = list.slice(p, p + 100);
     const hd = el('div', 'akhead');
     hd.append(el('h2', null, 'Жауаптар кілті' + (list.length > 100 ? ` (${p / 100 + 1}/${Math.ceil(list.length / 100)})` : '')),
-      el('p', null, `${weeksLabel(meta.weeks, true)} · ${list.length} сұрақ · A ${meta.cnt.A} / B ${meta.cnt.B} / C ${meta.cnt.C} · Нұсқа №${meta.seed}`));
+      el('p', null, `${SUBJ[meta.subj].name} · ${weeksLabel(meta.weeks, true)} · ${list.length} сұрақ · A ${meta.cnt.A} / B ${meta.cnt.B} / C ${meta.cnt.C} · Нұсқа №${meta.seed}`));
     const g = el('div', 'akgrid');
     const multi = meta.weeks.length > 1;
     part.forEach((it, i) => {
@@ -91,31 +115,57 @@ function keySlides(list) {
 
 /* ---------- UI ---------- */
 function fillWeeks() {
-  const box = $('#weeks');
-  st.weeks = st.weeks.filter(w => READY.includes(w)); if (!st.weeks.length) st.weeks = [1];
-  WEEKS.forEach(x => {
-    const lab = el('label', 'wk'); lab.title = `${x.m}-ай, ${x.w}-апта. ${x.topics.join(', ')}`;
-    const cb = el('input'); cb.type = 'checkbox'; cb.value = x.n; cb.checked = st.weeks.includes(x.n); cb.disabled = !READY.includes(x.n);
-    cb.onchange = () => { st.weeks = [...box.querySelectorAll('input:checked')].map(i => +i.value).sort((a, b) => a - b); save(); showWeek(); };
-    lab.append(cb, el('b', null, x.n), el('span', null, x.title));
-    box.appendChild(lab);
-  });
+  const box = $('#weeks'); box.innerHTML = '';
+  document.body.classList.toggle('t-hist', st.subj === 'hist');
+  document.querySelectorAll('#subj button').forEach(b => b.classList.toggle('on', b.dataset.s === st.subj));
+  $('#modeBar').hidden = st.subj !== 'hist';
+  document.querySelectorAll('#modeBar button').forEach(b => b.classList.toggle('on', b.dataset.m === st.mode));
+  $('#selTitle').textContent = eraMode() ? '1. Дәуірлер' : '1. Апталар (тақырыптар)';
+  $('#subTitle').textContent = S().name;
+  if (eraMode()) {
+    HERAS.forEach(e => {
+      const lab = el('label', 'wk era'); lab.title = e.weeks.map(n => `${n}-апта: ${wInfo(n).title}`).join('\n');
+      const cb = el('input'); cb.type = 'checkbox'; cb.value = e.n; cb.checked = st.eras.includes(e.n);
+      cb.onchange = () => { st.eras = [...box.querySelectorAll('input:checked')].map(i => +i.value).sort((a, b) => a - b); save(); showWeek(); };
+      lab.append(cb, el('b', null, e.n), el('span', null, `${e.title}`), el('em', null, `${e.weeks[0]}–${e.weeks[e.weeks.length - 1]} апта`));
+      box.appendChild(lab);
+    });
+  } else {
+    const sel = st.wk[st.subj];
+    WK().forEach(x => {
+      const lab = el('label', 'wk'); lab.title = `${x.m}-ай, ${x.w}-апта. ${x.topics.join(', ')}`;
+      const cb = el('input'); cb.type = 'checkbox'; cb.value = x.n; cb.checked = sel.includes(x.n);
+      cb.onchange = () => { st.wk[st.subj] = [...box.querySelectorAll('input:checked')].map(i => +i.value).sort((a, b) => a - b); save(); showWeek(); };
+      lab.append(cb, el('b', null, x.n), el('span', null, x.title));
+      box.appendChild(lab);
+    });
+  }
   showWeek();
 }
-function setAll(on) { document.querySelectorAll('#weeks input').forEach(i => { if (!i.disabled) i.checked = on; }); st.weeks = on ? READY.slice() : []; save(); showWeek(); }
+function setAll(on) {
+  document.querySelectorAll('#weeks input').forEach(i => { i.checked = on; });
+  if (eraMode()) st.eras = on ? HERAS.map(e => e.n) : [];
+  else st.wk[st.subj] = on ? WK().map(x => x.n) : [];
+  save(); showWeek();
+}
 function showWeek() {
-  const k = st.weeks.length;
-  if (!k) { $('#weekInfo').textContent = 'Кемінде бір апта таңда.'; }
-  else if (k === 1) { const x = WEEKS.find(w => w.n === st.weeks[0]); $('#weekInfo').textContent = `${x.m}-ай, ${x.w}-апта. Тақырыптар: ${x.topics.join(', ')}.`; }
-  else $('#weekInfo').textContent = `${weeksLabel(st.weeks)} таңдалды (${k}). Сұрақтар апталар арасында тең бөлінеді. Қолжетімді: A ${100 * k} · B ${60 * k} · C ${40 * k}.`;
-  $('#wkCount').textContent = k ? `${k} / 20` : '0';
-  ['A', 'B', 'C'].forEach(L => { const inp = $('#n' + L); inp.max = NEED[L] * Math.max(1, k); inp.nextElementSibling.textContent = '/ ' + NEED[L] * Math.max(1, k); });
+  const ws = curWeeks(), k = ws.length;
+  const av = {A: avail('A'), B: avail('B'), C: avail('C')};
+  if (!k) { $('#weekInfo').textContent = eraMode() ? 'Кемінде бір дәуір таңда.' : 'Кемінде бір апта таңда.'; }
+  else if (eraMode()) $('#weekInfo').textContent = `${st.eras.length} дәуір · ${k} апта (${ws[0]}–${ws[k - 1]}). Сұрақтар апталар арасында тең бөлінеді. Қолжетімді: A ${av.A} · B ${av.B} · C ${av.C}.`;
+  else if (k === 1) { const x = wInfo(ws[0]); $('#weekInfo').textContent = `${x.m}-ай, ${x.w}-апта. Тақырыптар: ${x.topics.join('; ')}. Қолжетімді: A ${av.A} · B ${av.B} · C ${av.C}.`; }
+  else $('#weekInfo').textContent = `${weeksLabel(ws)} таңдалды (${k}). Сұрақтар апталар арасында тең бөлінеді. Қолжетімді: A ${av.A} · B ${av.B} · C ${av.C}.`;
+  $('#wkCount').textContent = eraMode() ? `${st.eras.length} / 5` : (k ? `${k} / 20` : '0');
+  ['A', 'B', 'C'].forEach(L => { const inp = $('#n' + L); inp.max = Math.max(0, av[L]); inp.nextElementSibling.textContent = '/ ' + av[L]; if (k && +inp.value > av[L]) { inp.value = av[L]; st['n' + L] = av[L]; } });
 }
 function bind() {
   $('#name').value = st.name; $('#tag').value = st.tag;
   ['nA', 'nB', 'nC'].forEach(k => $('#' + k).value = st[k]);
   document.querySelector(`input[name=ord][value=${st.ord}]`).checked = true;
   $('#seed').value = Math.floor(Math.random() * 9000) + 1000;
+  const reset = () => { sel = []; meta = null; $('#grid').innerHTML = ''; $('#dl').hidden = true; $('#summary').textContent = 'Апта мен сұрақ санын таңдап, «Сұрақтарды құрастыру» батырмасын бас.'; };
+  document.querySelectorAll('#subj button').forEach(b => b.onclick = () => { if (st.subj !== b.dataset.s) reset(); st.subj = b.dataset.s; save(); fillWeeks(); });
+  document.querySelectorAll('#modeBar button').forEach(b => b.onclick = () => { st.mode = b.dataset.m; save(); fillWeeks(); });
   $('#wkAll').onclick = () => setAll(true);
   $('#wkNone').onclick = () => setAll(false);
   $('#name').oninput = e => { st.name = e.target.value; save(); relabel(); };
@@ -123,9 +173,9 @@ function bind() {
   ['nA', 'nB', 'nC'].forEach(k => $('#' + k).oninput = e => { st[k] = clamp(k, e.target.value); save(); });
   document.querySelectorAll('input[name=ord]').forEach(r => r.onchange = e => { st.ord = e.target.value; save(); });
   document.querySelectorAll('.presets button').forEach(b => b.onclick = () => {
-    const m = Math.max(1, st.weeks.length);
     let [a, bb, c] = b.dataset.p.split(',').map(Number);
-    if (b.dataset.all) { a = 100 * m; bb = 60 * m; c = 40 * m; }
+    if (b.dataset.all) { a = avail('A'); bb = avail('B'); c = avail('C'); }
+    a = Math.min(a, avail('A')); bb = Math.min(bb, avail('B')); c = Math.min(c, avail('C'));
     st.nA = a; st.nB = bb; st.nC = c;
     $('#nA').value = a; $('#nB').value = bb; $('#nC').value = c; save();
   });
@@ -137,43 +187,49 @@ function bind() {
   $('#prnt').onclick = () => printOut(true, true);
   $('#txtA').onclick = txt;
 }
-function clamp(k, v) { const m = NEED[k[1]] * Math.max(1, st.weeks.length); return Math.max(0, Math.min(m, parseInt(v) || 0)); }
+function clamp(k, v) { return Math.max(0, Math.min(avail(k[1]), parseInt(v) || 0)); }
 function relabel() {
   document.querySelectorAll('.slide .who').forEach(e => e.textContent = st.name.trim() || 'Куратор');
   document.querySelectorAll('.slide .tag').forEach(e => e.textContent = st.tag.trim() || 'SMART');
 }
 
 async function build() {
-  if (!st.weeks.length) { $('#summary').textContent = 'Кемінде бір апта таңда.'; return; }
+  const ws = curWeeks();
+  if (!ws.length) { $('#summary').textContent = eraMode() ? 'Кемінде бір дәуір таңда.' : 'Кемінде бір апта таңда.'; return; }
   ['nA', 'nB', 'nC'].forEach(k => { st[k] = clamp(k, $('#' + k).value); $('#' + k).value = st[k]; });
   save();
   if (!(st.nA + st.nB + st.nC)) { $('#summary').textContent = 'Кемінде 1 сұрақ таңда.'; return; }
   $('#summary').textContent = 'Сұрақтар жүктелуде…';
-  try { await Promise.all(st.weeks.map(loadWeek)); } catch (e) { $('#summary').textContent = 'Кейбір апталардың сұрақтары жүктелмеді.'; return; }
+  try { await Promise.all(ws.map(loadWeek)); } catch (e) { $('#summary').textContent = 'Кейбір апталардың сұрақтары жүктелмеді.'; return; }
   const seed = parseInt($('#seed').value) || 1;
-  const r = rng(seed * 7919 + st.weeks.reduce((s, w) => s * 31 + w, 7));
-  const ws = st.weeks.slice();
+  const r = rng(seed * 7919 + ws.reduce((s, w) => s * 31 + w, st.subj === 'hist' ? 11 : 7));
   let pick = [];
   for (const [L, n] of [['A', st.nA], ['B', st.nB], ['C', st.nC]]) {
-    // share n between weeks as evenly as possible; leftovers go to random weeks
-    const share = {}; ws.forEach(w => share[w] = Math.floor(n / ws.length));
-    shuffle(ws, r).slice(0, n % ws.length).forEach(w => share[w]++);
+    // share n between weeks as evenly as possible (weeks with fewer questions pass their rest on)
+    const share = {}; ws.forEach(w => share[w] = 0);
+    let left = n, open = ws.slice();
+    while (left > 0 && open.length) {
+      const per = Math.max(1, Math.floor(left / open.length));
+      for (const w of shuffle(open, r)) { if (!left) break; const cap = bank(w).items.filter(i => i.l === L).length; const add = Math.min(per, cap - share[w], left); share[w] += add; left -= add; }
+      open = open.filter(w => share[w] < bank(w).items.filter(i => i.l === L).length);
+    }
     let lv = [];
     for (const w of ws) {
-      const pool = shuffle(QBANK[w].items.filter(i => i.l === L), r).slice(0, share[w]);
+      const pool = shuffle(bank(w).items.filter(i => i.l === L), r).slice(0, share[w]);
       lv = lv.concat(pool.map(i => Object.assign({w}, i)));
     }
     pick = pick.concat(ws.length > 1 ? shuffle(lv, r) : lv);
   }
   if (st.ord === 'mix') pick = shuffle(pick, r);
   sel = pick; showAll = false;
-  meta = {weeks: ws, seed, cnt: {A: st.nA, B: st.nB, C: st.nC}};
+  const cnt = {A: 0, B: 0, C: 0}; pick.forEach(i => cnt[i.l]++);
+  meta = {subj: st.subj, weeks: ws, eras: eraMode() ? st.eras.slice() : null, seed, cnt};
   render();
 }
 function render() {
   const g = $('#grid'); g.innerHTML = '';
   $('#summary').innerHTML = '';
-  const b = el('b', null, weeksLabel(meta.weeks, true));
+  const b = el('b', null, SUBJ[meta.subj].name + ' · ' + weeksLabel(meta.weeks, true));
   $('#summary').append(b, document.createTextNode(` — ${sel.length} сұрақ (A ${meta.cnt.A} · B ${meta.cnt.B} · C ${meta.cnt.C}) + жауаптар беті · Нұсқа №${meta.seed}`));
   const LIM = showAll ? sel.length : Math.min(sel.length, 60);
   sel.slice(0, LIM).forEach((it, i) => g.appendChild(thumb(qSlide(it, i + 1), it, i)));
@@ -210,15 +266,17 @@ window.addEventListener('resize', () => sel.length && scaleThumbs());
 function swap(i) {
   const cur = sel[i];
   const used = new Set(sel.map(x => x.id));
-  const pool = QBANK[cur.w].items.filter(x => x.l === cur.l && !used.has(x.id));
+  const pool = bank(cur.w, meta.subj).items.filter(x => x.l === cur.l && !used.has(x.id));
   if (!pool.length) { alert('Бұл апта мен деңгейде бос сұрақ қалмады.'); return; }
   sel[i] = Object.assign({w: cur.w}, pool[Math.floor(Math.random() * pool.length)]);
   if (!String(meta.seed).endsWith('*')) meta.seed = meta.seed + '*';     // selection no longer reproducible by seed alone
   render();
 }
 function fileTag() {
-  const w = meta.weeks.length === 20 ? 'барлық-апта' : meta.weeks.length === 1 ? `${pad(meta.weeks[0])}-апта` : `апталар-${weeksLabel(meta.weeks).replace('-апталар', '').replace(/, /g, '_').replace(/–/g, '-')}`;
-  return `JUZ40_${w}_${(st.name || 'Куратор').trim().replace(/\s+/g, '_')}_${sel.length}сұрақ`;
+  const ws = meta.weeks;
+  let w = ws.length === 20 ? 'барлық-апта' : ws.length === 1 ? `${pad(ws[0])}-апта` : `апталар-${weeksLabel(ws.slice()).replace('-апталар', '').replace(/, /g, '_').replace(/–/g, '-')}`;
+  if (meta.eras) w = meta.eras.length === 5 ? 'барлық-дәуір' : 'дәуір-' + meta.eras.join('_');
+  return `JUZ40_${SUBJ[meta.subj].short}_${w}_${(st.name || 'Куратор').trim().replace(/\s+/g, '_')}_${sel.length}сұрақ`;
 }
 async function printOut(q, a) {
   const P = $('#print'); P.innerHTML = '';
@@ -274,7 +332,7 @@ async function downloadPdf(q, a) {
   }
 }
 function txt() {
-  const lines = [`JUZ40 · Информатика · ${weeksLabel(meta.weeks, true)}`, `Куратор: ${st.name || '—'}`, `Сұрақ саны: ${sel.length} (A ${meta.cnt.A} · B ${meta.cnt.B} · C ${meta.cnt.C}) · Нұсқа №${meta.seed}`, '',
+  const lines = [`JUZ40 · ${SUBJ[meta.subj].name} · ${weeksLabel(meta.weeks, true)}`, `Куратор: ${st.name || '—'}`, `Сұрақ саны: ${sel.length} (A ${meta.cnt.A} · B ${meta.cnt.B} · C ${meta.cnt.C}) · Нұсқа №${meta.seed}`, '',
     ...sel.map((it, i) => `${i + 1}. ${'ABCD'[it.a]}    (${it.w}-апта · ${it.l}-деңгей · ${it.id})`)];
   const b = new Blob([lines.join('\r\n')], {type: 'text/plain;charset=utf-8'});
   const a = document.createElement('a'); a.href = URL.createObjectURL(b);

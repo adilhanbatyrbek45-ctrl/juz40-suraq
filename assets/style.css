@@ -72,3 +72,13 @@ button.primary:hover{background:var(--t2)}
 .prog>div{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
 .prog i{display:block;height:100%;width:0;background:var(--t);transition:width .2s}
 .dl button:disabled{opacity:.5;cursor:wait}
+
+/* subject + mode tabs */
+.subj-tabs,.mode-tabs{display:flex;gap:6px}
+.subj-tabs button,.mode-tabs button{flex:1;font:inherit;font-size:14px;padding:9px 8px;border-radius:10px;border:1.5px solid var(--line);background:#fff;cursor:pointer;color:var(--t)}
+.mode-tabs{margin-top:6px}.mode-tabs button{font-size:13px;padding:7px 6px;border-radius:999px}
+.subj-tabs button.on,.mode-tabs button.on{background:var(--t);border-color:var(--t);color:#fff}
+.wk.era em{margin-left:auto;font-style:normal;font-size:11.5px;color:var(--mut);white-space:nowrap}
+#selTitle{font-weight:inherit}
+/* history theme for the UI */
+body.t-hist{--t:#AE2A00;--t2:#C9502A;--bg:#FFF6F3;--line:#F3DCD4;--mut:#8A5C4E}
