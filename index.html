@@ -4,20 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>JUZ40 · Сұрақ конструкторы</title>
+<link rel="stylesheet" href="assets/lib/katex/katex.min.css">
 <link rel="stylesheet" href="assets/slide.css">
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
 <div id="app">
-  <header class="top">
-    <img src="assets/logo.png" alt="JUZ40">
-    <div><h1>Сұрақ конструкторы</h1><p><span id="subTitle">Информатика</span> · ҰБТ · 20 апта · A / B / C деңгейлер · бірнеше аптаны біріктіруге болады</p></div>
+  <header class="top"><a href="#" class="logo-link">
+    <img src="assets/logo.png" alt="JUZ40"></a>
+    <div><h1>Сұрақ конструкторы</h1><p><span id="subTitle">Пәнді таңда</span> · ҰБТ · 20 апта · A / B / C деңгейлер</p></div>
   </header>
 
-  <main class="wrap">
+  <section id="home" class="home">
+    <h2>Пәнді таңда</h2>
+    <p>Пәнді таңдап, апталар бойынша сұрақ слайдтарын және жауаптар кілтін ал.</p>
+    <div id="subjGrid" class="sgrid"></div>
+  </section>
+
+  <main id="cons" class="wrap" hidden>
     <section class="panel">
-      <div class="f"><span>Пән</span>
-        <div id="subj" class="subj-tabs"><button type="button" data-s="inf">Информатика</button><button type="button" data-s="hist">Қазақстан тарихы</button></div>
+      <div class="f">
+        <div class="subj-head"><button id="back" type="button">← Пәндер</button><b id="subjName"></b></div>
         <div id="modeBar" class="mode-tabs" hidden><button type="button" data-m="week">Апталар бойынша</button><button type="button" data-m="era">Дәуірлер бойынша</button></div>
       </div>
       <div class="f"><span><b id="selTitle">1. Апталар (тақырыптар)</b> <em id="wkCount" class="wkc"></em></span>
@@ -26,7 +33,7 @@
       </div>
       <div id="weekInfo" class="winfo"></div>
 
-      <label class="f"><span>2. Куратордың аты-жөні</span><input id="name" placeholder="Мысалы: Лазар Ақманар" maxlength="28"></label>
+      <label class="f"><span>2. Куратордың аты-жөні</span><input id="name" placeholder="Мысалы: Батырбек Әділхан" maxlength="28"></label>
       <label class="f"><span>Белгі (оң жақ тақташа)</span><input id="tag" value="SMART" maxlength="12"></label>
 
       <div class="f"><span>3. Сұрақ саны</span>
@@ -69,6 +76,8 @@
 <script src="data/weeks.js"></script>
 <script src="data/w01.js"></script>
 <script src="data/hist/hweeks.js"></script>
+<script src="data/math/mweeks.js"></script>
+<script src="assets/lib/katex/katex.min.js"></script>
 <script src="assets/lib/html2canvas.min.js"></script>
 <script src="assets/lib/jspdf.umd.min.js"></script>
 <script src="assets/app.js"></script>
