@@ -85,3 +85,28 @@
 .slide.math .opts .opt{min-height:60px;margin:6px 0}
 .slide.math .opt .tex{display:inline-block;padding:6px 0}
 .slide.math[data-fit="2"] .opts .opt,.slide.math[data-fit="3"] .opts .opt{min-height:48px;margin:2px 0}
+
+/* ---- Кураторға көмекші (A4) ---- */
+.hpage{position:relative;width:1240px;height:1754px;overflow:hidden;background:#fff;font-family:'J40','J40sym','InterD',system-ui,sans-serif;color:#13232A;box-sizing:border-box;padding:70px 80px;--hc:#17404E;--hl:#E8F1F3}
+.hpage.hist{--hc:#AE2A00;--hl:#FBEDE8}.hpage.math{--hc:#1B36B0;--hl:#ECF0FF}
+.hptop{display:flex;align-items:baseline;gap:18px;border-bottom:3px solid var(--hc);padding-bottom:14px;margin-bottom:20px;height:44px}
+.hptop b{font-size:30px;color:var(--hc);font-weight:700}.hptop span{font-size:18px;color:#5B6E75}
+.hpbody{height:1520px;overflow:hidden}
+.hpfoot{position:absolute;left:80px;right:80px;bottom:36px;font-size:16px;color:#8A9BA1;text-align:right}
+.hq{border:1.5px solid #DFE8EB;border-left:5px solid var(--hc);border-radius:12px;padding:16px 20px 14px;margin-bottom:16px;break-inside:avoid}
+.hqh{display:flex;align-items:center;gap:10px;font-size:17px;color:#5B6E75;margin-bottom:6px}
+.hqh .hn{font-weight:700;color:var(--hc);font-size:21px}
+.hqh .hlv{display:inline-block;min-width:24px;text-align:center;border-radius:6px;color:#fff;font-weight:700;font-size:15px;padding:2px 6px;background:#7a8a90}
+.hqh .lvbgA{background:#2E9E5B}.hqh .lvbgB{background:#E09B12}.hqh .lvbgC{background:#D2452F}
+.hqt{font-size:22px;line-height:1.45;font-weight:500;margin-bottom:8px}
+.hcode{font-family:'JMono',monospace;font-size:17px;background:#F3F8F9;border-radius:8px;padding:10px 14px;margin:0 0 8px;white-space:pre-wrap}
+.hopts{display:grid;grid-template-columns:1fr 1fr;gap:4px 20px;margin-bottom:8px}
+.hopt{display:flex;gap:10px;font-size:19px;line-height:1.4;padding:4px 8px;border-radius:8px}
+.hopt>b{flex:none;width:26px;height:26px;border-radius:6px;border:1.5px solid #B8C7CC;text-align:center;line-height:24px;font-size:15px;color:#5B6E75}
+.hopt.ok{background:#E5F6EC}.hopt.ok>b{background:#2E9E5B;border-color:#2E9E5B;color:#fff}
+.hopt .hok{font-style:normal;color:#2E9E5B;font-weight:700;font-size:16px}
+.hnote{font-size:16px;color:#6B7C82;line-height:1.35;margin-top:2px}
+.hex{font-size:18px;line-height:1.5;background:var(--hl);border-radius:8px;padding:8px 12px;margin-top:4px}
+.hex b,.hfx b{color:var(--hc)}.hex.mute{color:#8A9BA1;background:#F5F7F8}
+.hfx{font-size:18px;line-height:1.6;padding:6px 12px 0}
+.hpage .katex{font-size:1.05em}

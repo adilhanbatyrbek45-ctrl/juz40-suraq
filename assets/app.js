@@ -28,13 +28,14 @@ function tex(node, src, whole) {          // render "text $math$ text" (or a who
 }
 const st = Object.assign({subj: 'inf', wk: {}, mode: 'week', eras: [1], name: '', tag: 'SMART', nA: 10, nB: 6, nC: 4, ord: 'level'}, JSON.parse(localStorage.getItem(LS) || '{}'));
 if (!SUBJ[st.subj]) st.subj = 'inf';
+if (!st.tag || !st.tag.trim()) st.tag = 'SMART';
 if (!st.wk.inf) st.wk.inf = Array.isArray(st.weeks) && st.weeks.length ? st.weeks : [1];
 if (!st.wk.hist) st.wk.hist = [1];
 if (!st.wk.math) st.wk.math = [1];
 delete st.weeks;
 const S = () => SUBJ[st.subj];
 const WK = () => S().weeks();
-const eraMode = () => st.subj === 'hist' && st.mode === 'era';
+const eraMode = () => !!SUBJ[st.subj].eras && st.mode === 'era';
 /* currently selected weeks (in era mode: all weeks of the chosen eras) */
 function curWeeks() {
   if (eraMode()) return [...new Set(st.eras.flatMap(e => (HERAS.find(x => x.n === e) || {weeks: []}).weeks))].sort((a, b) => a - b);
@@ -138,7 +139,7 @@ function keySlides(list) {
 function fillWeeks() {
   const box = $('#weeks'); box.innerHTML = '';
   $('#subjName').textContent = S().name;
-  $('#modeBar').hidden = st.subj !== 'hist';
+  $('#modeBar').hidden = !SUBJ[st.subj].eras;
   document.querySelectorAll('#modeBar button').forEach(b => b.classList.toggle('on', b.dataset.m === st.mode));
   $('#selTitle').textContent = eraMode() ? '1. Дәуірлер' : '1. Апталар (тақырыптар)';
   $('#subTitle').textContent = S().name;
@@ -191,6 +192,7 @@ function bind() {
   $('#wkNone').onclick = () => setAll(false);
   $('#name').oninput = e => { st.name = e.target.value; save(); relabel(); };
   $('#tag').oninput = e => { st.tag = e.target.value; save(); relabel(); };
+  $('#tag').onblur = e => { if (!e.target.value.trim()) { e.target.value = 'SMART'; st.tag = 'SMART'; save(); relabel(); } };
   ['nA', 'nB', 'nC'].forEach(k => $('#' + k).oninput = e => { st[k] = clamp(k, e.target.value); save(); });
   document.querySelectorAll('input[name=ord]').forEach(r => r.onchange = e => { st.ord = e.target.value; save(); });
   document.querySelectorAll('.presets button').forEach(b => b.onclick = () => {
@@ -207,6 +209,7 @@ function bind() {
   $('#pdfA').onclick = () => downloadPdf(false, true);
   $('#prnt').onclick = () => printOut(true, true);
   $('#txtA').onclick = txt;
+  $('#pdfH').onclick = downloadHelper;
 }
 function clamp(k, v) { return Math.max(0, Math.min(avail(k[1]), parseInt(v) || 0)); }
 function relabel() {
@@ -359,6 +362,87 @@ function txt() {
   const b = new Blob([lines.join('\r\n')], {type: 'text/plain;charset=utf-8'});
   const a = document.createElement('a'); a.href = URL.createObjectURL(b);
   a.download = fileTag() + '_жауаптар.txt'; a.click();
+}
+
+/* ---------- Кураторға көмекші: A4 pages with explanations ---------- */
+const HP_W = 1240, HP_H = 1754, HP_BODY = 1754 - 2 * 70;
+function hpText(node, src) { return S_tex() ? tex(node, src) : (node.textContent = src, node); }
+function S_tex() { return !!SUBJ[meta.subj].tex; }
+function hpOpt(it, i) {
+  const ok = i === it.a, r = el('div', 'hopt' + (ok ? ' ok' : ''));
+  r.appendChild(el('b', null, 'ABCD'[i]));
+  const body = el('div', 'hob');
+  const t = el('span', 'hot'); S_tex() ? tex(t, it.o[i], true) : (t.textContent = it.o[i]);
+  body.appendChild(t);
+  if (ok) body.appendChild(el('em', 'hok', ' ✓ дұрыс жауап'));
+  const note = it.n && it.n[i];
+  if (note) { const nn = el('div', 'hnote'); hpText(nn, note); body.appendChild(nn); }
+  r.appendChild(body);
+  return r;
+}
+function hpBlock(it, n) {
+  const b = el('div', 'hq');
+  const h = el('div', 'hqh');
+  h.append(el('span', 'hn', n + '.'), el('span', 'hlv lvbg' + it.l, it.l), el('span', 'hmeta', `${it.w}-апта · ${it.t}`));
+  b.appendChild(h);
+  const q = el('div', 'hqt'); hpText(q, it.q); b.appendChild(q);
+  if (it.code) b.appendChild(el('pre', 'hcode', it.code));
+  const os = el('div', 'hopts'); it.o.forEach((_, i) => os.appendChild(hpOpt(it, i))); b.appendChild(os);
+  if (it.e) { const e = el('div', 'hex'); e.appendChild(el('b', null, S_tex() ? 'Шешуі: ' : 'Түсіндірме: ')); const sp = el('span'); hpText(sp, it.e); e.appendChild(sp); b.appendChild(e); }
+  if (it.f) { const f = el('div', 'hfx'); f.appendChild(el('b', null, 'Формула: ')); const sp = el('span'); tex(sp, it.f, true); f.appendChild(sp); b.appendChild(f); }
+  if (!it.e && !it.f && !(it.n && it.n.some(Boolean))) b.appendChild(el('div', 'hex mute', 'Бұл сұраққа түсіндірме әзірге қосылмаған.'));
+  return b;
+}
+function hpPage(num) {
+  const pg = el('div', 'hpage' + (SUBJ[meta.subj].cls ? ' ' + SUBJ[meta.subj].cls : ''));
+  const top = el('div', 'hptop');
+  top.append(el('b', null, 'Кураторға көмекші'), el('span', null, `${SUBJ[meta.subj].name} · ${weeksLabel(meta.weeks, true)} · Нұсқа №${meta.seed} · ${(st.name || 'Куратор').trim()}`));
+  const body = el('div', 'hpbody'), foot = el('div', 'hpfoot', 'JUZ40 · ' + num + '-бет');
+  pg.append(top, body, foot);
+  return pg;
+}
+async function buildHelper() {
+  const P = $('#print'); P.innerHTML = '';
+  P.style.cssText = 'display:block;position:absolute;left:-30000px;top:0';
+  await document.fonts.ready;
+  let n = 1, pg = hpPage(n); P.appendChild(pg);
+  let body = pg.querySelector('.hpbody');
+  sel.forEach((it, i) => {
+    const b = hpBlock(it, i + 1);
+    body.appendChild(b);
+    if (body.scrollHeight > body.clientHeight + 1 && body.children.length > 1) {
+      body.removeChild(b);
+      pg = hpPage(++n); P.appendChild(pg); body = pg.querySelector('.hpbody'); body.appendChild(b);
+    }
+  });
+  return [...P.querySelectorAll('.hpage')];
+}
+async function downloadHelper() {
+  if (busy || !sel.length) return;
+  if (!window.html2canvas || !window.jspdf) { alert('PDF кітапханасы жүктелмеді.'); return; }
+  busy = true;
+  const btns = document.querySelectorAll('#dl button'); btns.forEach(b => b.disabled = true);
+  const pr = $('#prog'), bar = pr.querySelector('i'), lab = pr.querySelector('span'); pr.hidden = false;
+  try {
+    lab.textContent = 'Көмекші беттер дайындалуда…';
+    const pages = await buildHelper();
+    const pdf = new jspdf.jsPDF({orientation: 'portrait', unit: 'px', format: [HP_W, HP_H], hotfixes: ['px_scaling'], compress: true});
+    for (let i = 0; i < pages.length; i++) {
+      lab.textContent = `Көмекші PDF: ${i + 1} / ${pages.length}`;
+      bar.style.width = ((i + 1) / pages.length * 100) + '%';
+      const cv = await html2canvas(pages[i], {scale: 1, width: HP_W, height: HP_H, backgroundColor: '#ffffff', logging: false, windowWidth: HP_W, windowHeight: HP_H});
+      if (i) pdf.addPage([HP_W, HP_H], 'portrait');
+      pdf.addImage(cv.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, HP_W, HP_H, undefined, 'FAST');
+      if (i % 4 === 3) await new Promise(r => setTimeout(r, 0));
+    }
+    pdf.save(fileTag() + '_кураторға_көмекші.pdf');
+    lab.textContent = `Дайын: ${pages.length} бет ✓`;
+  } catch (e) {
+    console.error(e); lab.textContent = 'Қате шықты: көмекші PDF жасалмады.';
+  } finally {
+    $('#print').style.cssText = ''; $('#print').innerHTML = '';
+    btns.forEach(b => b.disabled = false); busy = false;
+  }
 }
 
 function home() {
