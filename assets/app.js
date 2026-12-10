@@ -5,12 +5,32 @@ const LS = 'juz40-qgen-v1';
 /* subjects: each has its own weeks list, data files and slide theme */
 const SUBJ = {
   inf: {name: 'Информатика', short: 'Информатика', file: w => `data/w${pad(w)}.js`, key: w => w, weeks: () => window.WEEKS, cls: '', icon: 'assets/icon.png'},
-  hist: {name: 'Қазақстан тарихы', short: 'Тарих', file: w => `data/hist/h${pad(w)}.js`, key: w => 'h' + w, weeks: () => window.HWEEKS, cls: 'hist', icon: 'assets/icon_hist.png', eras: () => window.HERAS}
+  hist: {name: 'Қазақстан тарихы', short: 'Тарих', file: w => `data/hist/h${pad(w)}.js`, key: w => 'h' + w, weeks: () => window.HWEEKS, cls: 'hist', icon: 'assets/icon_hist.png', eras: () => window.HERAS},
+  math: {name: 'Математика', short: 'Математика', file: w => `data/math/m${pad(w)}.js`, key: w => 'm' + w, weeks: () => window.MWEEKS, cls: 'math', icon: 'assets/icon_math.png', tex: true}
 };
+/* all subjects on the home page; only those in SUBJ are ready */
+const HOME = [['math', 'Математика', '∑'], ['inf', 'Информатика', '</>'], ['hist', 'Қазақстан тарихы', '⌛'],
+  ['msav', 'Математикалық сауаттылық', '%'], ['geom', 'Геометрия', '△'], ['bio', 'Биология', '❦'], ['chem', 'Химия', '⚗'],
+  ['geo', 'География', '◍'], ['eng', 'Ағылшын тілі', 'Aa'], ['wh', 'Дүниежүзі тарихы', '♜'], ['law', 'Құқық', '§'],
+  ['phys', 'Физика', '⚛'], ['rus', 'Орыс тілі', 'Яя'], ['lit', 'Литература', '✎'], ['kaz', 'Қазақ тілі', 'Әә'], ['adeb', 'Қазақ әдебиеті', '❧']];
+const TEXMACROS = {'\\tg': '\\operatorname{tg}', '\\ctg': '\\operatorname{ctg}', '\\arctg': '\\operatorname{arctg}', '\\arcctg': '\\operatorname{arcctg}', '\\lg': '\\operatorname{lg}'};
+function tex(node, src, whole) {          // render "text $math$ text" (or a whole math string) into node with KaTeX
+  if (!window.katex) { node.textContent = src.replace(/\$/g, ''); return node; }
+  const parts = whole ? ['', src] : src.split('$');
+  parts.forEach((p, i) => {
+    if (!p) return;
+    if (i % 2 === 0) { node.appendChild(document.createTextNode(p)); return; }
+    const sp = document.createElement('span');
+    try { katex.render(p, sp, {macros: TEXMACROS, throwOnError: false, strict: 'ignore'}); } catch (e) { sp.textContent = p; }
+    node.appendChild(sp);
+  });
+  return node;
+}
 const st = Object.assign({subj: 'inf', wk: {}, mode: 'week', eras: [1], name: '', tag: 'SMART', nA: 10, nB: 6, nC: 4, ord: 'level'}, JSON.parse(localStorage.getItem(LS) || '{}'));
 if (!SUBJ[st.subj]) st.subj = 'inf';
 if (!st.wk.inf) st.wk.inf = Array.isArray(st.weeks) && st.weeks.length ? st.weeks : [1];
 if (!st.wk.hist) st.wk.hist = [1];
+if (!st.wk.math) st.wk.math = [1];
 delete st.weeks;
 const S = () => SUBJ[st.subj];
 const WK = () => S().weeks();
@@ -47,7 +67,7 @@ function loadWeek(w) {
 function frame(subj) {
   const sb = SUBJ[subj || (meta && meta.subj) || st.subj];
   const s = el('div', 'slide' + (sb.cls ? ' ' + sb.cls : ''));
-  const bg = el('img', 'bg'); bg.src = sb.cls ? 'assets/bg_hist.svg' : 'assets/bg.svg'; s.appendChild(bg);
+  const bg = el('img', 'bg'); bg.src = sb.cls ? `assets/bg_${sb.cls}.svg` : 'assets/bg.svg'; s.appendChild(bg);
   const h = el('div', 'hdr'), c = el('div', 'hcard'), sub = el('div', 'subj');
   const ic = el('img'); ic.src = sb.icon; sub.append(ic, el('i'), el('span', null, sb.name));
   c.append(sub, el('div', 'who', st.name.trim() || 'Куратор'));
@@ -60,11 +80,12 @@ function qSlide(item, n) {
   const s = frame();
   const card = el('div', 'qcard');
   card.append(el('div', 'qn', `${n}-сұрақ`));
-  const qt = el('div', 'qt', item.q);
+  const isTex = SUBJ[(meta && meta.subj) || st.subj].tex;
+  const qt = isTex ? tex(el('div', 'qt tex'), item.q) : el('div', 'qt', item.q);
   if (item.code) { const pre = el('pre', null, item.code); qt.appendChild(pre); }
   card.appendChild(qt);
   const opts = el('div', item.code ? 'opts mono' : 'opts');
-  item.o.forEach((o, i) => { const r = el('div', 'opt'); r.append(el('b', null, 'ABCD'[i]), el('span', null, o)); opts.appendChild(r); });
+  item.o.forEach((o, i) => { const r = el('div', 'opt'); r.append(el('b', null, 'ABCD'[i]), isTex ? tex(el('span', 'tex'), o, true) : el('span', null, o)); opts.appendChild(r); });
   s.append(card, opts);
   return s;
 }
@@ -116,8 +137,7 @@ function keySlides(list) {
 /* ---------- UI ---------- */
 function fillWeeks() {
   const box = $('#weeks'); box.innerHTML = '';
-  document.body.classList.toggle('t-hist', st.subj === 'hist');
-  document.querySelectorAll('#subj button').forEach(b => b.classList.toggle('on', b.dataset.s === st.subj));
+  $('#subjName').textContent = S().name;
   $('#modeBar').hidden = st.subj !== 'hist';
   document.querySelectorAll('#modeBar button').forEach(b => b.classList.toggle('on', b.dataset.m === st.mode));
   $('#selTitle').textContent = eraMode() ? '1. Дәуірлер' : '1. Апталар (тақырыптар)';
@@ -164,7 +184,8 @@ function bind() {
   document.querySelector(`input[name=ord][value=${st.ord}]`).checked = true;
   $('#seed').value = Math.floor(Math.random() * 9000) + 1000;
   const reset = () => { sel = []; meta = null; $('#grid').innerHTML = ''; $('#dl').hidden = true; $('#summary').textContent = 'Апта мен сұрақ санын таңдап, «Сұрақтарды құрастыру» батырмасын бас.'; };
-  document.querySelectorAll('#subj button').forEach(b => b.onclick = () => { if (st.subj !== b.dataset.s) reset(); st.subj = b.dataset.s; save(); fillWeeks(); });
+  window.onhashchange = () => route(reset);
+  $('#back').onclick = () => { location.hash = ''; };
   document.querySelectorAll('#modeBar button').forEach(b => b.onclick = () => { st.mode = b.dataset.m; save(); fillWeeks(); });
   $('#wkAll').onclick = () => setAll(true);
   $('#wkNone').onclick = () => setAll(false);
@@ -306,6 +327,7 @@ async function downloadPdf(q, a) {
   if (busy || !sel.length) return;
   if (!window.html2canvas || !window.jspdf) { printOut(q, a); return; }
   busy = true;
+  try { await document.fonts.ready; } catch (e) {}
   const btns = document.querySelectorAll('#dl button'); btns.forEach(b => b.disabled = true);
   const pr = $('#prog'), bar = pr.querySelector('i'), lab = pr.querySelector('span'); pr.hidden = false;
   try {
@@ -339,5 +361,27 @@ function txt() {
   a.download = fileTag() + '_жауаптар.txt'; a.click();
 }
 
-fillWeeks(); bind();
+function home() {
+  const g = $('#subjGrid'); g.innerHTML = '';
+  HOME.forEach(([k, name, ic]) => {
+    const ok = !!SUBJ[k];
+    const c = el(ok ? 'a' : 'div', 'sc-card ' + (ok ? 'on c-' + k : 'off'));
+    if (ok) c.href = '#' + k;
+    const wk = ok && SUBJ[k].weeks() ? SUBJ[k].weeks().length : 0;
+    c.append(el('i', null, ic), el('b', null, name), el('small', null, ok ? `${wk} апта · сұрақ слайдтары` : 'Жақында'));
+    g.appendChild(c);
+  });
+}
+function route(onChange) {
+  const k = location.hash.slice(1);
+  const on = !!SUBJ[k];
+  $('#home').hidden = on; $('#cons').hidden = !on;
+  document.body.classList.toggle('t-hist', on && k === 'hist');
+  document.body.classList.toggle('t-math', on && k === 'math');
+  if (!on) { home(); $('#subTitle').textContent = 'Пәнді таңда'; return; }
+  if (st.subj !== k && onChange) onChange();
+  st.subj = k; if (!st.wk[k]) st.wk[k] = [1]; save(); fillWeeks();
+  window.scrollTo(0, 0);
+}
+bind(); route();
 })();

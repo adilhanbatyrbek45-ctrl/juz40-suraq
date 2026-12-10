@@ -68,3 +68,20 @@
 .slide.hist .ak{border-color:#F3DCD4}
 .slide.hist .ak .l{background:#AE2A00}
 .cap .slide.hist .hcard,.cap .slide.hist .qcard,.cap .slide.hist .akhead{border:1px solid #F3DCD4;border-left:3px solid #AE2A00}
+
+/* Математика — blue template (Figma 1:1393) + KaTeX formulas */
+.slide.math .hcard,.slide.math .qcard,.slide.math .akhead{border-left-color:#1B36B0}
+.slide.math .subj{color:#1B36B0}
+.slide.math .subj i{background:#1B36B0}
+.slide.math .tag{background:#1B36B0}
+.slide.math .qn{color:#1B36B0}
+.slide.math .opt b{border-color:#1B36B0;color:#254B5A}
+.slide.math .ak .l{background:#1B36B0}
+.cap .slide.math .hcard,.cap .slide.math .qcard,.cap .slide.math .akhead{border:1px solid #DCE6FF;border-left:3px solid #1B36B0}
+.slide .tex .katex{font-size:1.06em}
+.slide .opt .tex .katex{font-size:1.08em}
+.slide .qt.tex{line-height:1.55}
+.slide .opts .opt{align-items:center}
+.slide.math .opts .opt{min-height:60px;margin:6px 0}
+.slide.math .opt .tex{display:inline-block;padding:6px 0}
+.slide.math[data-fit="2"] .opts .opt,.slide.math[data-fit="3"] .opts .opt{min-height:48px;margin:2px 0}
