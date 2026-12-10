@@ -103,3 +103,4 @@ body.t-hist{--t:#AE2A00;--t2:#C9502A;--bg:#FFF6F3;--line:#F3DCD4;--mut:#8A5C4E}
 .subj-head b{font-size:18px;color:var(--t)}
 .logo-link{display:flex}
 body.t-math{--t:#1B36B0;--t2:#3550C8;--bg:#F3F6FF;--line:#DCE4FA;--mut:#5A6894}
+[hidden]{display:none!important}
