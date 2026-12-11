@@ -86,9 +86,21 @@
 .slide.math .opt .tex{display:inline-block;padding:6px 0}
 .slide.math[data-fit="2"] .opts .opt,.slide.math[data-fit="3"] .opts .opt{min-height:48px;margin:2px 0}
 
+/* Биология — green template (Figma «Frame 242») */
+.slide.bio .hcard,.slide.bio .qcard,.slide.bio .akhead{border-left-color:#008240}
+.slide.bio .subj{color:#008240}
+.slide.bio .subj i{background:#008240}
+.slide.bio .tag{background:#008240}
+.slide.bio .qn{color:#008240}
+.slide.bio .opt b{border-color:#008240;color:#17404E}
+.slide.bio .akhead p,.slide.bio .ak .n{color:#4E7A5E}
+.slide.bio .ak{border-color:#CDEBD6}
+.slide.bio .ak .l{background:#008240}
+.cap .slide.bio .hcard,.cap .slide.bio .qcard,.cap .slide.bio .akhead{border:1px solid #CDEBD6;border-left:3px solid #008240}
+
 /* ---- Кураторға көмекші (A4) ---- */
 .hpage{position:relative;width:1240px;height:1754px;overflow:hidden;background:#fff;font-family:'J40','J40sym','InterD',system-ui,sans-serif;color:#13232A;box-sizing:border-box;padding:70px 80px;--hc:#17404E;--hl:#E8F1F3}
-.hpage.hist{--hc:#AE2A00;--hl:#FBEDE8}.hpage.math{--hc:#1B36B0;--hl:#ECF0FF}
+.hpage.hist{--hc:#AE2A00;--hl:#FBEDE8}.hpage.math{--hc:#1B36B0;--hl:#ECF0FF}.hpage.bio{--hc:#008240;--hl:#E9FFED}
 .hptop{display:flex;align-items:baseline;gap:18px;border-bottom:3px solid var(--hc);padding-bottom:14px;margin-bottom:20px;height:44px}
 .hptop b{font-size:30px;color:var(--hc);font-weight:700}.hptop span{font-size:18px;color:#5B6E75}
 .hpbody{height:1520px;overflow:hidden}

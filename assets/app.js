@@ -6,11 +6,12 @@ const LS = 'juz40-qgen-v1';
 const SUBJ = {
   inf: {name: 'Информатика', short: 'Информатика', file: w => `data/w${pad(w)}.js`, key: w => w, weeks: () => window.WEEKS, cls: '', icon: 'assets/icon.png'},
   hist: {name: 'Қазақстан тарихы', short: 'Тарих', file: w => `data/hist/h${pad(w)}.js`, key: w => 'h' + w, weeks: () => window.HWEEKS, cls: 'hist', icon: 'assets/icon_hist.png', eras: () => window.HERAS},
-  math: {name: 'Математика', short: 'Математика', file: w => `data/math/m${pad(w)}.js`, key: w => 'm' + w, weeks: () => window.MWEEKS, cls: 'math', icon: 'assets/icon_math.png', tex: true}
+  math: {name: 'Математика', short: 'Математика', file: w => `data/math/m${pad(w)}.js`, key: w => 'm' + w, weeks: () => window.MWEEKS, cls: 'math', icon: 'assets/icon_math.png', tex: true},
+  bio: {name: 'Биология', short: 'Биология', file: w => `data/bio/b${pad(w)}.js`, key: w => 'b' + w, weeks: () => window.BWEEKS, cls: 'bio', icon: 'assets/icon_bio.png'}
 };
 /* all subjects on the home page; only those in SUBJ are ready */
-const HOME = [['math', 'Математика', '∑'], ['inf', 'Информатика', '</>'], ['hist', 'Қазақстан тарихы', '⌛'],
-  ['msav', 'Математикалық сауаттылық', '%'], ['geom', 'Геометрия', '△'], ['bio', 'Биология', '❦'], ['chem', 'Химия', '⚗'],
+const HOME = [['math', 'Математика', '∑'], ['inf', 'Информатика', '</>'], ['hist', 'Қазақстан тарихы', '⌛'], ['bio', 'Биология', '❦'],
+  ['msav', 'Математикалық сауаттылық', '%'], ['geom', 'Геометрия', '△'], ['chem', 'Химия', '⚗'],
   ['geo', 'География', '◍'], ['eng', 'Ағылшын тілі', 'Aa'], ['wh', 'Дүниежүзі тарихы', '♜'], ['law', 'Құқық', '§'],
   ['phys', 'Физика', '⚛'], ['rus', 'Орыс тілі', 'Яя'], ['lit', 'Литература', '✎'], ['kaz', 'Қазақ тілі', 'Әә'], ['adeb', 'Қазақ әдебиеті', '❧']];
 const TEXMACROS = {'\\tg': '\\operatorname{tg}', '\\ctg': '\\operatorname{ctg}', '\\arctg': '\\operatorname{arctg}', '\\arcctg': '\\operatorname{arcctg}', '\\lg': '\\operatorname{lg}'};
@@ -32,6 +33,7 @@ if (!st.tag || !st.tag.trim()) st.tag = 'SMART';
 if (!st.wk.inf) st.wk.inf = Array.isArray(st.weeks) && st.weeks.length ? st.weeks : [1];
 if (!st.wk.hist) st.wk.hist = [1];
 if (!st.wk.math) st.wk.math = [1];
+if (!st.wk.bio) st.wk.bio = [1];
 delete st.weeks;
 const S = () => SUBJ[st.subj];
 const WK = () => S().weeks();
@@ -155,18 +157,21 @@ function fillWeeks() {
     const sel = st.wk[st.subj];
     WK().forEach(x => {
       const lab = el('label', 'wk'); lab.title = `${x.m}-ай, ${x.w}-апта. ${x.topics.join(', ')}`;
-      const cb = el('input'); cb.type = 'checkbox'; cb.value = x.n; cb.checked = sel.includes(x.n);
+      const cb = el('input'); cb.type = 'checkbox'; cb.value = x.n; cb.checked = sel.includes(x.n) && !x.soon;
+      if (x.soon) { cb.disabled = true; lab.classList.add('soon'); lab.title += ' · әзірленуде'; }
       cb.onchange = () => { st.wk[st.subj] = [...box.querySelectorAll('input:checked')].map(i => +i.value).sort((a, b) => a - b); save(); showWeek(); };
       lab.append(cb, el('b', null, x.n), el('span', null, x.title));
+      if (x.soon) lab.appendChild(el('em', 'soon', 'жақында'));
       box.appendChild(lab);
     });
+    st.wk[st.subj] = st.wk[st.subj].filter(n => !(wInfo(n) || {}).soon);
   }
   showWeek();
 }
 function setAll(on) {
   document.querySelectorAll('#weeks input').forEach(i => { i.checked = on; });
   if (eraMode()) st.eras = on ? HERAS.map(e => e.n) : [];
-  else st.wk[st.subj] = on ? WK().map(x => x.n) : [];
+  else st.wk[st.subj] = on ? WK().filter(x => !x.soon).map(x => x.n) : [];
   save(); showWeek();
 }
 function showWeek() {
@@ -226,7 +231,7 @@ async function build() {
   $('#summary').textContent = 'Сұрақтар жүктелуде…';
   try { await Promise.all(ws.map(loadWeek)); } catch (e) { $('#summary').textContent = 'Кейбір апталардың сұрақтары жүктелмеді.'; return; }
   const seed = parseInt($('#seed').value) || 1;
-  const r = rng(seed * 7919 + ws.reduce((s, w) => s * 31 + w, st.subj === 'hist' ? 11 : 7));
+  const r = rng(seed * 7919 + ws.reduce((s, w) => s * 31 + w, {hist: 11, bio: 13}[st.subj] || 7));
   let pick = [];
   for (const [L, n] of [['A', st.nA], ['B', st.nB], ['C', st.nC]]) {
     // share n between weeks as evenly as possible (weeks with fewer questions pass their rest on)
@@ -462,6 +467,7 @@ function route(onChange) {
   $('#home').hidden = on; $('#cons').hidden = !on;
   document.body.classList.toggle('t-hist', on && k === 'hist');
   document.body.classList.toggle('t-math', on && k === 'math');
+  document.body.classList.toggle('t-bio', on && k === 'bio');
   if (!on) { home(); $('#subTitle').textContent = 'Пәнді таңда'; return; }
   if (st.subj !== k && onChange) onChange();
   st.subj = k; if (!st.wk[k]) st.wk[k] = [1]; save(); fillWeeks();
