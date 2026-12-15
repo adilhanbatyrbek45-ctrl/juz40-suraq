@@ -1,0 +1,158 @@
+/* JUZ40 question slide — 1920×1080, matches the Figma «Frame 4» template */
+@font-face{font-family:'J40';src:url(fonts/JUZ40-Regular.otf) format('opentype');font-weight:400;font-display:block}
+@font-face{font-family:'J40';src:url(fonts/JUZ40-Medium.otf) format('opentype');font-weight:500;font-display:block}
+@font-face{font-family:'J40';src:url(fonts/JUZ40-Bold.otf) format('opentype');font-weight:700;font-display:block}
+@font-face{font-family:'J40sym';src:url(fonts/sym.ttf) format('truetype');unicode-range:U+2227-2228,U+2261,U+2295,U+221A,U+2032-2033,U+221E,U+2071,U+207F;font-display:block}
+@font-face{font-family:'InterD';src:url(fonts/InterDisplay-Regular.otf) format('opentype');font-weight:400;font-display:block}
+@font-face{font-family:'JMono';src:url(fonts/DejaVuSansMono.ttf) format('truetype');font-display:block}
+
+.slide{position:relative;width:1920px;height:1080px;overflow:hidden;background:#fff;font-weight:400;font-family:'J40','J40sym','InterD',system-ui,sans-serif;color:#000;
+  -webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box}
+.slide *{box-sizing:border-box}
+.slide .bg{position:absolute;inset:0;width:1920px;height:1080px}
+
+/* header */
+.slide .hdr{position:absolute;left:88px;top:70px;height:84px;display:flex;gap:7px}
+.slide .hcard{height:84px;min-width:254px;padding:12px 22px 0 19px;background:#fff;border-left:3px solid #17404E;border-radius:12px 0 0 12px;
+  box-shadow:0 4px 14px rgba(23,64,78,.08)}
+.slide .subj{display:flex;align-items:center;gap:6px;height:22px;font-size:19px;color:#51707A}
+.slide .subj img{height:19px;display:block}
+.slide .subj i{display:block;width:2px;height:18px;background:#17404E;border-radius:1px}
+.slide .who{font-size:30px;line-height:40px;margin-top:3px;white-space:nowrap}
+.slide .tag{height:84px;min-width:104px;padding:0 14px;display:flex;align-items:center;justify-content:center;background:#17404E;color:#fff;font-size:27px;border-radius:0 14px 14px 0}
+.slide .logo{position:absolute;right:88px;top:92px;height:38px}
+
+/* question card */
+.slide .qcard{position:absolute;left:88px;right:88px;top:214px;min-height:153px;padding:32px 36px 34px 27px;background:#fff;border-left:3px solid #17404E;
+  border-radius:14px;box-shadow:0 4px 16px rgba(23,64,78,.07)}
+.slide .qn{font-size:27px;line-height:34px;color:#17404E}
+.slide .qt{font-size:35px;line-height:1.3;margin-top:12px;padding-left:9px}
+.slide .qt pre{font-family:'JMono',monospace;font-size:28px;line-height:1.35;background:#F3F8F9;border-radius:10px;padding:16px 20px;margin:14px 0 0;white-space:pre-wrap}
+
+/* options */
+.slide .opts{position:absolute;left:118px;right:120px;display:flex;flex-direction:column;gap:8px}
+.slide .opt{display:flex;align-items:flex-start;gap:16px;font-size:37px;line-height:44px}
+.slide .opt b{flex:none;width:30px;height:30px;margin-top:8px;border:2px solid #17404E;border-radius:4px;display:flex;align-items:center;justify-content:center;
+  font-weight:400;font-size:17px;color:#17404E;background:rgba(255,255,255,.6)}
+.slide .opt span{max-width:1640px}
+.slide .opts.mono .opt span{font-family:'JMono',monospace;font-size:.86em;white-space:pre-wrap}
+
+/* fitting steps */
+.slide[data-fit="1"] .qt{font-size:32px}.slide[data-fit="1"] .qt pre{font-size:25px}.slide[data-fit="2"] .qt pre{font-size:22px;padding:12px 16px}.slide[data-fit="3"] .qt pre{font-size:19px;padding:10px 14px}.slide[data-fit="1"] .opt{font-size:34px;line-height:40px}
+.slide[data-fit="2"] .qt{font-size:29px}.slide[data-fit="2"] .opt{font-size:30px;line-height:36px}.slide[data-fit="2"] .opt b{margin-top:4px}
+.slide[data-fit="3"] .qt{font-size:26px}.slide[data-fit="3"] .opt{font-size:27px;line-height:32px}.slide[data-fit="3"] .opt b{margin-top:2px}
+
+/* answer key */
+.slide .akhead{position:absolute;left:88px;right:88px;top:214px;padding:26px 36px 26px 27px;background:#fff;border-left:3px solid #17404E;border-radius:14px;
+  box-shadow:0 4px 16px rgba(23,64,78,.07)}
+.slide .akhead h2{margin:0;font-weight:400;font-size:40px}
+.slide .akhead p{margin:6px 0 0;font-size:24px;color:#51707A}
+.slide .akgrid{position:absolute;left:88px;right:88px;top:368px;bottom:60px;display:grid;grid-template-columns:repeat(10,1fr);grid-auto-flow:column;
+  grid-template-rows:repeat(10,1fr);gap:8px 14px}
+.slide .ak{display:flex;align-items:center;gap:12px;background:#fff;border:1.5px solid #DCE9EC;border-radius:10px;padding:0 14px;font-size:28px}
+.slide .ak .n{min-width:44px;color:#51707A;font-size:24px}
+.slide .ak .l{font-weight:500;width:40px;height:40px;border-radius:8px;background:#17404E;color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px}
+.slide .ak .lv{margin-left:auto;font-size:18px;color:#8AA3AA}
+/* html2canvas capture: shadows render as grey fills, so replace them with a hairline */
+.cap .slide .hcard,.cap .slide .qcard,.cap .slide .akhead{box-shadow:none;border:1px solid #E3ECEF;border-left:3px solid #17404E}
+.cap .slide .hcard{border-right:none}
+
+/* Қазақстан тарихы — red template (Figma «Frame 232») */
+.slide.hist .hcard,.slide.hist .qcard,.slide.hist .akhead{border-left-color:#AE2A00}
+.slide.hist .subj{color:#AE2A00}
+.slide.hist .subj i{background:#AE2A00}
+.slide.hist .tag{background:#AE2A00}
+.slide.hist .qn{color:#AE2A00}
+.slide.hist .opt b{border-color:#AE2A00;color:#17404E}
+.slide.hist .akhead p,.slide.hist .ak .n{color:#8A5C4E}
+.slide.hist .ak{border-color:#F3DCD4}
+.slide.hist .ak .l{background:#AE2A00}
+.cap .slide.hist .hcard,.cap .slide.hist .qcard,.cap .slide.hist .akhead{border:1px solid #F3DCD4;border-left:3px solid #AE2A00}
+
+/* Математика — blue template (Figma 1:1393) + KaTeX formulas */
+.slide.math .hcard,.slide.math .qcard,.slide.math .akhead{border-left-color:#1B36B0}
+.slide.math .subj{color:#1B36B0}
+.slide.math .subj i{background:#1B36B0}
+.slide.math .tag{background:#1B36B0}
+.slide.math .qn{color:#1B36B0}
+.slide.math .opt b{border-color:#1B36B0;color:#254B5A}
+.slide.math .ak .l{background:#1B36B0}
+.cap .slide.math .hcard,.cap .slide.math .qcard,.cap .slide.math .akhead{border:1px solid #DCE6FF;border-left:3px solid #1B36B0}
+.slide .tex .katex{font-size:1.06em}
+.slide .opt .tex .katex{font-size:1.08em}
+.slide .qt.tex{line-height:1.55}
+.slide .opts .opt{align-items:center}
+.slide.math .opts .opt{min-height:60px;margin:6px 0}
+.slide.math .opt .tex{display:inline-block;padding:6px 0}
+.slide.math[data-fit="2"] .opts .opt,.slide.math[data-fit="3"] .opts .opt{min-height:48px;margin:2px 0}
+
+/* Биология — green template (Figma «Frame 242») */
+.slide.bio .hcard,.slide.bio .qcard,.slide.bio .akhead{border-left-color:#008240}
+.slide.bio .subj{color:#008240}
+.slide.bio .subj i{background:#008240}
+.slide.bio .tag{background:#008240}
+.slide.bio .qn{color:#008240}
+.slide.bio .opt b{border-color:#008240;color:#17404E}
+.slide.bio .akhead p,.slide.bio .ak .n{color:#4E7A5E}
+.slide.bio .ak{border-color:#CDEBD6}
+.slide.bio .ak .l{background:#008240}
+.cap .slide.bio .hcard,.cap .slide.bio .qcard,.cap .slide.bio .akhead{border:1px solid #CDEBD6;border-left:3px solid #008240}
+.slide.chem .hcard,.slide.chem .qcard,.slide.chem .akhead{border-left-color:#007EFF}
+.slide.chem .subj{color:#007EFF}
+.slide.chem .subj i{background:#007EFF}
+.slide.chem .tag{background:#007EFF}
+.slide.chem .qn{color:#007EFF}
+.slide.chem .opt b{border-color:#007EFF;color:#17404E}
+.slide.chem .akhead p,.slide.chem .ak .n{color:#4A6F94}
+.slide.chem .ak{border-color:#CFE6FF}
+.slide.chem .ak .l{background:#007EFF}
+.cap .slide.chem .hcard,.cap .slide.chem .qcard,.cap .slide.chem .akhead{border:1px solid #CFE6FF;border-left:3px solid #007EFF}
+
+.slide.ms .hcard,.slide.ms .qcard,.slide.ms .akhead{border-left-color:#19A9B9}
+.slide.ms .subj{color:#19A9B9}
+.slide.ms .subj i{background:#19A9B9}
+.slide.ms .tag{background:#19A9B9}
+.slide.ms .qn{color:#19A9B9}
+.slide.ms .opt b{border-color:#19A9B9;color:#17404E}
+.slide.ms .akhead p,.slide.ms .ak .n{color:#3E7F87}
+.slide.ms .ak{border-color:#C6EBEF}
+.slide.ms .ak .l{background:#19A9B9}
+.cap .slide.ms .hcard,.cap .slide.ms .qcard,.cap .slide.ms .akhead{border:1px solid #C6EBEF;border-left:3px solid #19A9B9}
+.hpage.ms{--hc:#138E9C;--hl:#E6F7F8}
+/* figures and tables (Мат. сауаттылық) */
+.slide .qrow{display:flex;gap:34px;align-items:flex-start}
+.slide .qrow .qt{flex:1;min-width:0}
+.slide .qfig{flex:none;margin-top:14px;max-width:760px;max-height:430px;object-fit:contain;display:block}
+.slide[data-fit="1"] .qfig{max-height:380px}.slide[data-fit="2"] .qfig{max-height:330px}.slide[data-fit="3"] .qfig{max-height:280px}
+.slide .qtbl{border-collapse:collapse;margin:16px 0 4px;font-size:.9em}
+.slide .qtbl td{border:2px solid #9EDCE3;padding:6px 18px;text-align:center;line-height:1.25;white-space:pre-line}
+.slide .qtbl tr:first-child td{background:#E6F7F8;font-weight:500}
+.slide .qta{margin-top:6px}
+.hfig{display:block;max-width:520px;max-height:300px;margin:4px 0 8px;object-fit:contain}
+.htbl{border-collapse:collapse;margin:4px 0 8px;font-size:17px}.htbl td{border:1.5px solid #C6EBEF;padding:3px 10px;text-align:center;white-space:pre-line}.htbl tr:first-child td{background:#E6F7F8}
+
+
+/* ---- Кураторға көмекші (A4) ---- */
+.hpage{position:relative;width:1240px;height:1754px;overflow:hidden;background:#fff;font-family:'J40','J40sym','InterD',system-ui,sans-serif;color:#13232A;box-sizing:border-box;padding:70px 80px;--hc:#17404E;--hl:#E8F1F3}
+.hpage.hist{--hc:#AE2A00;--hl:#FBEDE8}.hpage.math{--hc:#1B36B0;--hl:#ECF0FF}.hpage.bio{--hc:#008240;--hl:#E9FFED}.hpage.chem{--hc:#007EFF;--hl:#E9F4FF}
+.hptop{display:flex;align-items:baseline;gap:18px;border-bottom:3px solid var(--hc);padding-bottom:14px;margin-bottom:20px;height:44px}
+.hptop b{font-size:30px;color:var(--hc);font-weight:700;white-space:nowrap;flex:none}.hptop span{font-size:18px;color:#5B6E75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.hpbody{height:1520px;overflow:hidden}
+.hpfoot{position:absolute;left:80px;right:80px;bottom:36px;font-size:16px;color:#8A9BA1;text-align:right}
+.hq{border:1.5px solid #DFE8EB;border-left:5px solid var(--hc);border-radius:12px;padding:16px 20px 14px;margin-bottom:16px;break-inside:avoid}
+.hqh{display:flex;align-items:center;gap:10px;font-size:17px;color:#5B6E75;margin-bottom:6px}
+.hqh .hn{font-weight:700;color:var(--hc);font-size:21px}
+.hqh .hlv{display:inline-block;min-width:24px;text-align:center;border-radius:6px;color:#fff;font-weight:700;font-size:15px;padding:2px 6px;background:#7a8a90}
+.hqh .lvbgA{background:#2E9E5B}.hqh .lvbgB{background:#E09B12}.hqh .lvbgC{background:#D2452F}
+.hqt{font-size:22px;line-height:1.45;font-weight:500;margin-bottom:8px}
+.hcode{font-family:'JMono',monospace;font-size:17px;background:#F3F8F9;border-radius:8px;padding:10px 14px;margin:0 0 8px;white-space:pre-wrap}
+.hopts{display:grid;grid-template-columns:1fr 1fr;gap:4px 20px;margin-bottom:8px}
+.hopt{display:flex;gap:10px;font-size:19px;line-height:1.4;padding:4px 8px;border-radius:8px}
+.hopt>b{flex:none;width:26px;height:26px;border-radius:6px;border:1.5px solid #B8C7CC;text-align:center;line-height:24px;font-size:15px;color:#5B6E75}
+.hopt.ok{background:#E5F6EC}.hopt.ok>b{background:#2E9E5B;border-color:#2E9E5B;color:#fff}
+.hopt .hok{font-style:normal;color:#2E9E5B;font-weight:700;font-size:16px}
+.hnote{font-size:16px;color:#6B7C82;line-height:1.35;margin-top:2px}
+.hex{font-size:18px;line-height:1.5;background:var(--hl);border-radius:8px;padding:8px 12px;margin-top:4px}
+.hex b,.hfx b{color:var(--hc)}.hex.mute{color:#8A9BA1;background:#F5F7F8}
+.hfx{font-size:18px;line-height:1.6;padding:6px 12px 0}
+.hpage .katex{font-size:1.05em}
