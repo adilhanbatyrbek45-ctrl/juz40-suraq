@@ -1,0 +1,203 @@
+"""Геометрия генераторының негізі: дәл есептеу (sympy), KaTeX пішімі, чертеждер (cairo).
+
+Әр шаблон  f(r) -> dict(l, t, q, o=[дұрыс, қате1, қате2, қате3], n=['', түсін1, түсін2, түсін3], e, f, img?)
+Дұрыс жауап әрқашан o[0]-де; build.py оның орнын әр деңгейде тең бөледі.
+"""
+import math, random, base64, io, re
+import sympy as sp
+from sympy import sqrt, Rational as Q, pi, sin, cos, tan, nsimplify
+
+class Skip(Exception): pass
+
+# ---------- KaTeX пішімі ----------
+def L(x):
+    """Дәл мәннің LaTeX жазуы: 6\\sqrt{3}, \\dfrac{5}{2}, 2{,}5 емес — бөлшек."""
+    if isinstance(x, str): return x
+    x = sp.nsimplify(x) if isinstance(x, float) else sp.sympify(x)
+    x = sp.radsimp(sp.simplify(x)) if not x.is_Rational else x
+    s = sp.latex(x, mul_symbol='dot' if False else None)
+    s = s.replace('\\frac', '\\dfrac').replace('\\cdot', '\\cdot ')
+    s = re.sub(r'(\d) \\sqrt', r'\1\\sqrt', s)
+    s = s.replace('\\pi', '\\pi')
+    return s
+def M(x): return f'${L(x)}$'
+def D(x):                                            # градус: 37,5° (бөлшек болса жақшамен)
+    if isinstance(x, str): return x
+    x = sp.nsimplify(x)
+    if x.is_Rational and x.q != 1:
+        q = x.q
+        while q % 2 == 0: q //= 2
+        while q % 5 == 0: q //= 5
+        if q == 1: return f'${dec(float(x))}^\\circ$'
+        return f'$\\left({L(x)}\\right)^\\circ$'
+    return f'${L(x)}^\\circ$'
+def dms(d, m):                                       # 37°45′
+    return f"${d}^\\circ{m:02d}'$" if m else f'${d}^\\circ$'
+def dec(x):                                          # ондық бөлшек: 2,5
+    s = ('%.4f' % x).rstrip('0').rstrip('.'); return s.replace('.', '{,}')
+def val(x):
+    try: return float(sp.N(x))
+    except Exception: return None
+
+# ---------- сұрақ құрастыру ----------
+def mk(l, t, q, ans, wrong, e, f='', fmt=M, img=None, pos_only=True):
+    """ans — дұрыс мән; wrong — [(мән, түсіндірме), …] (3-тен көп болса, алғашқы жарамды 3-еуі алынады)."""
+    A = fmt(ans); av = val(ans) if not isinstance(ans, str) else None
+    seen = {A.replace(' ', '')}; vals = [av]; W = []
+    for v, nt in wrong:
+        if v is None: continue
+        if not isinstance(v, str):
+            vv = val(v)
+            if vv is None or (pos_only and vv <= 0): continue
+            if any(x is not None and abs(x - vv) < 1e-9 for x in vals): continue
+        else: vv = None
+        s = fmt(v)
+        if s.replace(' ', '') in seen: continue
+        seen.add(s.replace(' ', '')); vals.append(vv); W.append((s, nt))
+        if len(W) == 3: break
+    if len(W) < 3: raise Skip
+    it = dict(l=l, t=t, q=q, o=[A] + [w for w, _ in W], n=[''] + [nt for _, nt in W], e=e)
+    if f: it['f'] = f
+    if img: it['img'] = [img]
+    return it
+
+def txt(l, t, q, ans, wrong, e='', f=''):
+    """Мәтіндік нұсқалар (wrong: [(мәтін, түсіндірме)])."""
+    return mk(l, t, q, ans, wrong, e, f, fmt=lambda s: s)
+
+def pick(r, *xs): return r.choice(xs)
+P3 = 'ABCDEFKMNOPST'
+def letters(r, k=3):
+    base = r.choice(['ABC', 'MNK', 'DEF', 'PQR', 'ABC', 'KLM', 'ABC'])
+    return list(base[:k])
+
+# ---------- чертеж ----------
+INK = (0x17 / 255, 0x40 / 255, 0x4E / 255)
+ACC = (0, 0x99 / 255, 0x8A / 255)
+SOFT = (0xE0 / 255, 1, 0xFC / 255)
+class Fig:
+    """Әлемдік координаталардағы сызба → PNG data URI. y жоғары қарай."""
+    def __init__(s, xmin, ymin, xmax, ymax, W=640, pad=46):
+        import cairocffi as cairo
+        s.cairo = cairo
+        sc = (W - 2 * pad) / (xmax - xmin)
+        H = int((ymax - ymin) * sc + 2 * pad)
+        if H > 520:                                   # тым биік болса, кішірейтеміз
+            sc = (520 - 2 * pad) / (ymax - ymin); H = 520; W = int((xmax - xmin) * sc + 2 * pad)
+        s.W, s.H, s.sc, s.x0, s.y1, s.pad = W, H, sc, xmin, ymax, pad
+        s.surf = cairo.ImageSurface(cairo.FORMAT_RGB24, W, H)
+        c = s.c = cairo.Context(s.surf)
+        c.set_source_rgb(1, 1, 1); c.paint()
+        c.set_line_join(cairo.LINE_JOIN_ROUND); c.set_line_cap(cairo.LINE_CAP_ROUND)
+    def p(s, x, y): return (s.pad + (x - s.x0) * s.sc, s.pad + (s.y1 - y) * s.sc)
+    def _stroke(s, w=3, col=INK, dash=None):
+        c = s.c; c.set_source_rgb(*col); c.set_line_width(w)
+        c.set_dash(dash or []); c.stroke(); c.set_dash([])
+    def line(s, a, b, w=3, col=INK, dash=None):
+        s.c.move_to(*s.p(*a)); s.c.line_to(*s.p(*b)); s._stroke(w, col, dash)
+    def poly(s, pts, w=3, col=INK, fill=None, dash=None):
+        c = s.c; c.move_to(*s.p(*pts[0]))
+        for q in pts[1:]: c.line_to(*s.p(*q))
+        c.close_path()
+        if fill: c.set_source_rgb(*fill); c.fill_preserve()
+        s._stroke(w, col, dash)
+    def circle(s, ctr, R, w=3, col=INK, fill=None, dash=None):
+        x, y = s.p(*ctr); s.c.new_sub_path(); s.c.arc(x, y, R * s.sc, 0, 2 * math.pi)
+        if fill: s.c.set_source_rgb(*fill); s.c.fill_preserve()
+        s._stroke(w, col, dash)
+    def dot(s, a, rad=5, col=INK):
+        x, y = s.p(*a); s.c.new_sub_path(); s.c.arc(x, y, rad, 0, 2 * math.pi); s.c.set_source_rgb(*col); s.c.fill()
+    def text(s, a, t, size=26, col=INK, italic=False, dx=0, dy=0, anchor='c', bold=False):
+        c = s.c; cairo = s.cairo
+        c.select_font_face('DejaVu Sans', cairo.FONT_SLANT_ITALIC if italic else cairo.FONT_SLANT_NORMAL,
+                           cairo.FONT_WEIGHT_BOLD if bold else cairo.FONT_WEIGHT_NORMAL)
+        c.set_font_size(size); xb, yb, ew, eh, _, _ = c.text_extents(t)
+        x, y = s.p(*a); x += dx; y += dy
+        if anchor == 'c': x -= ew / 2 + xb; y -= eh / 2 + yb
+        c.move_to(x, y); c.set_source_rgb(*col); c.show_text(t)
+    def label(s, a, t, toward=None, off=28, size=31):
+        """Нүкте атауы: toward — сызбаның ортасы, атау одан әрі қарай жазылады."""
+        if toward is None: dx, dy = 0, -off
+        else:
+            vx, vy = a[0] - toward[0], a[1] - toward[1]; n = math.hypot(vx, vy) or 1
+            dx, dy = vx / n * off, -vy / n * off
+        s.text(a, t, size=size, italic=True, dx=dx, dy=dy)
+    def mid_text(s, a, b, t, side=1, off=24, size=29, col=ACC):
+        """Кесіндінің ортасына ұзындығын жазу (side: ±1 — қай жағына)."""
+        mx, my = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+        vx, vy = b[0] - a[0], b[1] - a[1]; n = math.hypot(vx, vy) or 1
+        nx, ny = -vy / n * side, vx / n * side
+        s.text((mx, my), t, size=size, col=col, dx=nx * off, dy=-ny * off)
+    def arc(s, v, a, b, rad=0.6, t=None, col=ACC, size=27, n=1, toff=None):
+        """v төбесіндегі ∠(a v b) доғасы (сағат тіліне қарсы a-дан b-ға қарай кіші бұрыш)."""
+        a1 = math.atan2(a[1] - v[1], a[0] - v[0]); a2 = math.atan2(b[1] - v[1], b[0] - v[0])
+        d = (a2 - a1) % (2 * math.pi)
+        if d > math.pi: a1, a2 = a2, a1; d = 2 * math.pi - d
+        x, y = s.p(*v)
+        for k in range(n):
+            rr = rad * s.sc + k * 6
+            s.c.new_sub_path(); s.c.arc_negative(x, y, rr, -a1, -(a1 + d))
+            s._stroke(2.4, col)
+        if t:
+            m = a1 + d / 2; ro = (toff or rad * 1.75)
+            s.text((v[0] + ro * math.cos(m), v[1] + ro * math.sin(m)), t, size=size, col=col)
+    def right(s, v, a, b, k=0.35):
+        ua = _u(v, a); ub = _u(v, b)
+        p1 = (v[0] + ua[0] * k, v[1] + ua[1] * k); p2 = (v[0] + ub[0] * k, v[1] + ub[1] * k)
+        p3 = (p1[0] + ub[0] * k, p1[1] + ub[1] * k)
+        s.c.move_to(*s.p(*p1)); s.c.line_to(*s.p(*p3)); s.c.line_to(*s.p(*p2)); s._stroke(2.2, ACC)
+    def tick(s, a, b, n=1, size=0.18):
+        mx, my = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2; u = _u(a, b); nv = (-u[1], u[0])
+        for k in range(n):
+            o = (k - (n - 1) / 2) * 0.12
+            cx, cy = mx + u[0] * o, my + u[1] * o
+            s.line((cx - nv[0] * size, cy - nv[1] * size), (cx + nv[0] * size, cy + nv[1] * size), w=2.4, col=ACC)
+    def uri(s):
+        from PIL import Image
+        buf = io.BytesIO(); s.surf.write_to_png(buf)
+        im = Image.open(io.BytesIO(buf.getvalue())).convert('RGB').quantize(colors=24)
+        out = io.BytesIO(); im.save(out, 'PNG')
+        return 'data:image/png;base64,' + base64.b64encode(out.getvalue()).decode()
+
+def _u(a, b):
+    vx, vy = b[0] - a[0], b[1] - a[1]; n = math.hypot(vx, vy) or 1; return (vx / n, vy / n)
+def centroid(*pts): return (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
+
+def tri_pts(a, b, c):
+    """a=BC, b=AC, c=AB қабырғалары бойынша A, B, C нүктелері (B=(0,0), C=(a,0))."""
+    a, b, c = map(float, (a, b, c))
+    x = (a * a + c * c - b * b) / (2 * a); y = math.sqrt(max(c * c - x * x, 1e-9))
+    return (x, y), (0.0, 0.0), (a, 0.0)
+
+def fig_triangle(A, B, C, names='ABC', sides=None, angles=None, dash=None, extra=None):
+    """Үшбұрыш сызбасы. sides: {'AB': '7', …}; angles: {'A': '60°', …}."""
+    pts = dict(zip(names, (A, B, C)))
+    xs = [p[0] for p in pts.values()]; ys = [p[1] for p in pts.values()]
+    span = max(max(xs) - min(xs), max(ys) - min(ys))
+    m = span * 0.08
+    f = Fig(min(xs) - m, min(ys) - m, max(xs) + m, max(ys) + m)
+    f.poly([A, B, C], fill=SOFT)
+    G = centroid(A, B, C)
+    for k, v in pts.items(): f.label(v, k, toward=G)
+    for k, t in (sides or {}).items():
+        p, q = pts[k[0]], pts[k[1]]
+        mx, my = (p[0] + q[0]) / 2, (p[1] + q[1]) / 2
+        side = 1 if ((q[0] - p[0]) * (G[1] - my) - (q[1] - p[1]) * (G[0] - mx)) < 0 else -1
+        f.mid_text(p, q, t, side=side, off=24)
+    for k, t in (angles or {}).items():
+        v = pts[k]; o = [pts[x] for x in names if x != k]
+        if t == '90°': f.right(v, o[0], o[1], k=span * 0.07)
+        else: f.arc(v, o[0], o[1], rad=span * 0.12, t=t, toff=span * 0.23)
+    if extra: extra(f)
+    return f.uri()
+
+TEMPLATES_REG = []
+def T(level, w=1):
+    """Шаблонды тіркеу: @T('A') немесе @T('B', w=2) (w — салмақ, үлесі)."""
+    def d(f):
+        f.level, f.w = level, w; TEMPLATES_REG.append(f); return f
+    return d
+def rad(deg): return sp.pi * sp.Integer(deg) / 180
+def SIN(d): return sp.sin(rad(d))
+def COS(d): return sp.cos(rad(d))
+NICE = [30, 45, 60, 90, 120, 135, 150]

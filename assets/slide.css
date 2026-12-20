@@ -156,3 +156,21 @@
 .hex b,.hfx b{color:var(--hc)}.hex.mute{color:#8A9BA1;background:#F5F7F8}
 .hfx{font-size:18px;line-height:1.6;padding:6px 12px 0}
 .hpage .katex{font-size:1.05em}
+
+/* Геометрия — teal template (Figma «Frame 245», #00998A) + KaTeX + чертежи */
+.slide.geom .hcard,.slide.geom .qcard,.slide.geom .akhead{border-left-color:#00998A}
+.slide.geom .subj{color:#00998A}
+.slide.geom .subj i{background:#00998A}
+.slide.geom .tag{background:#00998A}
+.slide.geom .qn{color:#00998A}
+.slide.geom .opt b{border-color:#00998A;color:#17404E}
+.slide.geom .akhead p,.slide.geom .ak .n{color:#3E7D76}
+.slide.geom .ak{border-color:#BFE5E2}
+.slide.geom .ak .l{background:#00998A}
+.cap .slide.geom .hcard,.cap .slide.geom .qcard,.cap .slide.geom .akhead{border:1px solid #BFE5E2;border-left:3px solid #00998A}
+.slide.geom .opts .opt{min-height:60px;margin:6px 0}
+.slide.geom .opt .tex{display:inline-block;padding:6px 0}
+.slide.geom[data-fit="2"] .opts .opt,.slide.geom[data-fit="3"] .opts .opt{min-height:48px;margin:2px 0}
+.slide.geom .qfig{max-width:700px;max-height:470px}
+.slide.geom[data-fit="1"] .qfig{max-height:400px}.slide.geom[data-fit="2"] .qfig{max-height:340px}.slide.geom[data-fit="3"] .qfig{max-height:290px}
+.hpage.geom{--hc:#00998A;--hl:#E0FFFC}

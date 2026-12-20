@@ -9,7 +9,8 @@ const SUBJ = {
   math: {name: 'Математика', short: 'Математика', file: w => `data/math/m${pad(w)}.js`, key: w => 'm' + w, weeks: () => window.MWEEKS, cls: 'math', icon: 'assets/icon_math.png', tex: true},
   bio: {name: 'Биология', short: 'Биология', file: w => `data/bio/b${pad(w)}.js`, key: w => 'b' + w, weeks: () => window.BWEEKS, cls: 'bio', icon: 'assets/icon_bio.png'},
   chem: {name: 'Химия', short: 'Химия', file: w => `data/chem/c${pad(w)}.js`, key: w => 'c' + w, weeks: () => window.CWEEKS, cls: 'chem', icon: 'assets/icon_chem.png'},
-  msav: {name: 'Математикалық сауаттылық', short: 'МатСауат', file: w => `data/ms/s${pad(w)}.js`, key: w => 's' + w, weeks: () => window.SWEEKS, cls: 'ms', icon: 'assets/icon_ms.png', ftex: true, topics: () => window.STOPICS}
+  msav: {name: 'Математикалық сауаттылық', short: 'МатСауат', file: w => `data/ms/s${pad(w)}.js`, key: w => 's' + w, weeks: () => window.SWEEKS, cls: 'ms', icon: 'assets/icon_ms.png', ftex: true, topics: () => window.STOPICS},
+  geom: {name: 'Геометрия', short: 'Геометрия', file: w => `data/geom/g${pad(w)}.js`, key: w => 'g' + w, weeks: () => window.GWEEKS, cls: 'geom', icon: 'assets/icon_geom.png', tex: true, mixed: true}
 };
 /* all subjects on the home page; only those in SUBJ are ready */
 const HOME = [['math', 'Математика', '∑'], ['inf', 'Информатика', '</>'], ['hist', 'Қазақстан тарихы', '⌛'], ['bio', 'Биология', '❦'], ['chem', 'Химия', '⚗'],
@@ -38,6 +39,7 @@ if (!st.wk.math) st.wk.math = [1];
 if (!st.wk.bio) st.wk.bio = [1];
 if (!st.wk.chem) st.wk.chem = [1];
 if (!st.wk.msav) st.wk.msav = [1];
+if (!st.wk.geom) st.wk.geom = [1];
 delete st.weeks;
 const S = () => SUBJ[st.subj];
 const WK = () => S().weeks();
@@ -127,7 +129,7 @@ function qSlide(item, n) {
   if (item.img) { const row = el('div', 'qrow'); row.appendChild(qt); item.img.forEach(src => { const im = el('img', 'qfig'); im.src = src; row.appendChild(im); }); card.appendChild(row); }
   else card.appendChild(qt);
   const opts = el('div', item.code ? 'opts mono' : 'opts');
-  item.o.forEach((o, i) => { const r = el('div', 'opt'); r.append(el('b', null, 'ABCD'[i]), isTex ? tex(el('span', 'tex'), o, true) : el('span', null, o)); opts.appendChild(r); });
+  item.o.forEach((o, i) => { const r = el('div', 'opt'); r.append(el('b', null, 'ABCD'[i]), isTex ? tex(el('span', 'tex'), o, !SUBJ[(meta && meta.subj) || st.subj].mixed) : el('span', null, o)); opts.appendChild(r); });
   s.append(card, opts);
   return s;
 }
@@ -307,7 +309,7 @@ async function build() {
   $('#summary').textContent = 'Сұрақтар жүктелуде…';
   try { await Promise.all(ws.map(loadWeek)); } catch (e) { $('#summary').textContent = 'Кейбір апталардың сұрақтары жүктелмеді.'; return; }
   const seed = parseInt($('#seed').value) || 1;
-  const r = rng(seed * 7919 + ws.reduce((s, w) => s * 31 + w, {hist: 11, bio: 13, chem: 17, msav: 19}[st.subj] || 7));
+  const r = rng(seed * 7919 + ws.reduce((s, w) => s * 31 + w, {hist: 11, bio: 13, chem: 17, msav: 19, geom: 23}[st.subj] || 7));
   let pick = [];
   const tm = topicMode(), units = tm ? st.tp.slice() : ws;
   const poolOf = (u, L) => tm ? ws.flatMap(w => bank(w).items.filter(i => i.tn === u && i.l === L).map(i => Object.assign({w}, i)))
@@ -475,7 +477,7 @@ function hpOpt(it, i) {
   const ok = i === it.a, r = el('div', 'hopt' + (ok ? ' ok' : ''));
   r.appendChild(el('b', null, 'ABCD'[i]));
   const body = el('div', 'hob');
-  const t = el('span', 'hot'); S_tex() ? tex(t, it.o[i], true) : (t.textContent = it.o[i]);
+  const t = el('span', 'hot'); S_tex() ? tex(t, it.o[i], !SUBJ[meta.subj].mixed) : (t.textContent = it.o[i]);
   body.appendChild(t);
   if (ok) body.appendChild(el('em', 'hok', ' ✓ дұрыс жауап'));
   const note = it.n && it.n[i];
@@ -559,7 +561,7 @@ function home() {
     const ok = !!SUBJ[k];
     const c = el(ok ? 'a' : 'div', 'sc-card ' + (ok ? 'on c-' + k : 'off'));
     if (ok) c.href = '#' + k;
-    const wk = ok && SUBJ[k].weeks() ? SUBJ[k].weeks().length : 0;
+    const wk = ok && SUBJ[k].weeks() ? SUBJ[k].weeks().filter(x => !x.soon).length : 0;
     c.append(el('i', null, ic), el('b', null, name), el('small', null, ok ? `${wk} апта · сұрақ слайдтары` : 'Жақында'));
     g.appendChild(c);
   });
@@ -573,6 +575,7 @@ function route(onChange) {
   document.body.classList.toggle('t-bio', on && k === 'bio');
   document.body.classList.toggle('t-chem', on && k === 'chem');
   document.body.classList.toggle('t-ms', on && k === 'msav');
+  document.body.classList.toggle('t-geom', on && k === 'geom');
   if (!on) { home(); $('#subTitle').textContent = 'Пәнді таңда'; return; }
   if (st.subj !== k && onChange) onChange();
   st.subj = k; if (!st.wk[k]) st.wk[k] = [1]; save(); fillWeeks();
