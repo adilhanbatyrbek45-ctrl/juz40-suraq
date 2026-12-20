@@ -33,14 +33,14 @@ def build(week):
             f = max(quota, key=lambda g: quota[g]); quota[f] -= 1
         got = Counter()
         for f in T:
-            tries = 0
-            while got[f] < quota[f] and tries < 4000:
+            tries = 0; dup = 0
+            while got[f] < quota[f] and tries < 4000 and dup < 150:
                 tries += 1
                 try: it = f(r)
                 except Skip: continue
                 assert it['l'] == L, (f.__name__, it['l'])
                 k = key(it)
-                if k in keys: continue
+                if k in keys: dup += 1; continue
                 keys.add(k); it['_src'] = f.__name__; by[L].append(it); got[f] += 1
             if got[f] < quota[f]:   # жетпесе, қалғанын басқа шаблондарға береміз
                 print(f'  ескерту: {f.__name__} {got[f]}/{quota[f]}')
