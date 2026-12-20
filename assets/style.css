@@ -131,3 +131,6 @@ body.t-math{--t:#1B36B0;--t2:#3550C8;--bg:#F3F6FF;--line:#DCE4FA;--mut:#5A6894}
 
 .sc-card.c-geom i{background:#E0FFFC;color:#00998A}.sc-card.c-geom{border-top:4px solid #00998A}
 body.t-geom{--t:#007A6E;--t2:#00998A;--bg:#F0FBFA;--line:#BFE5E2;--mut:#3E7D76}
+
+.sc-card.c-geo i{background:#EAF1F8;color:#00427B}.sc-card.c-geo{border-top:4px solid #00427B}
+body.t-geo{--t:#00427B;--t2:#1F5F9E;--bg:#F3F7FB;--line:#C9D8E8;--mut:#4A6788}

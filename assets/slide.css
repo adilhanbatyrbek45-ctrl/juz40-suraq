@@ -174,3 +174,15 @@
 .slide.geom .qfig{max-width:700px;max-height:470px}
 .slide.geom[data-fit="1"] .qfig{max-height:400px}.slide.geom[data-fit="2"] .qfig{max-height:340px}.slide.geom[data-fit="3"] .qfig{max-height:290px}
 .hpage.geom{--hc:#00998A;--hl:#E0FFFC}
+
+.slide.geo .hcard,.slide.geo .qcard,.slide.geo .akhead{border-left-color:#00427B}
+.slide.geo .subj{color:#00427B}
+.slide.geo .subj i{background:#00427B}
+.slide.geo .tag{background:#00427B}
+.slide.geo .qn{color:#00427B}
+.slide.geo .opt b{border-color:#00427B;color:#17404E}
+.slide.geo .akhead p,.slide.geo .ak .n{color:#4A6788}
+.slide.geo .ak{border-color:#C9D8E8}
+.slide.geo .ak .l{background:#00427B}
+.cap .slide.geo .hcard,.cap .slide.geo .qcard,.cap .slide.geo .akhead{border:1px solid #C9D8E8;border-left:3px solid #00427B}
+.hpage.geo{--hc:#00427B;--hl:#EAF1F8}
