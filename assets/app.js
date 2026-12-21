@@ -11,7 +11,8 @@ const SUBJ = {
   chem: {name: 'Химия', short: 'Химия', file: w => `data/chem/c${pad(w)}.js`, key: w => 'c' + w, weeks: () => window.CWEEKS, cls: 'chem', icon: 'assets/icon_chem.png'},
   msav: {name: 'Математикалық сауаттылық', short: 'МатСауат', file: w => `data/ms/s${pad(w)}.js`, key: w => 's' + w, weeks: () => window.SWEEKS, cls: 'ms', icon: 'assets/icon_ms.png', ftex: true, topics: () => window.STOPICS},
   geom: {name: 'Геометрия', short: 'Геометрия', file: w => `data/geom/g${pad(w)}.js`, key: w => 'g' + w, weeks: () => window.GWEEKS, cls: 'geom', icon: 'assets/icon_geom.png', tex: true, mixed: true},
-  geo: {name: 'География', short: 'География', file: w => `data/geo/e${pad(w)}.js`, key: w => 'e' + w, weeks: () => window.EWEEKS, cls: 'geo', icon: 'assets/icon_geo.png'}
+  geo: {name: 'География', short: 'География', file: w => `data/geo/e${pad(w)}.js`, key: w => 'e' + w, weeks: () => window.EWEEKS, cls: 'geo', icon: 'assets/icon_geo.png'},
+  wh: {name: 'Дүниежүзі тарихы', short: 'Д.Тарих', file: w => `data/wh/d${pad(w)}.js`, key: w => 'd' + w, weeks: () => window.DWEEKS, cls: 'wh', icon: 'assets/icon_wh.png', eras: () => window.DERAS}
 };
 /* all subjects on the home page; only those in SUBJ are ready */
 const HOME = [['math', 'Математика', '∑'], ['inf', 'Информатика', '</>'], ['hist', 'Қазақстан тарихы', '⌛'], ['bio', 'Биология', '❦'], ['chem', 'Химия', '⚗'],
@@ -42,6 +43,7 @@ if (!st.wk.chem) st.wk.chem = [1];
 if (!st.wk.msav) st.wk.msav = [1];
 if (!st.wk.geom) st.wk.geom = [1];
 if (!st.wk.geo) st.wk.geo = [1];
+if (!st.wk.wh) st.wk.wh = [1];
 delete st.weeks;
 const S = () => SUBJ[st.subj];
 const WK = () => S().weeks();
@@ -51,7 +53,7 @@ const TP = () => SUBJ[st.subj].topics();
 const tpInfo = n => TP().find(x => x.n === n);
 /* currently selected weeks (in era mode: all weeks of the chosen eras) */
 function curWeeks() {
-  if (eraMode()) return [...new Set(st.eras.flatMap(e => (HERAS.find(x => x.n === e) || {weeks: []}).weeks))].sort((a, b) => a - b);
+  if (eraMode()) return [...new Set(st.eras.flatMap(e => (S().eras().find(x => x.n === e) || {weeks: []}).weeks))].filter(n => !(wInfo(n) || {}).soon).sort((a, b) => a - b);
   if (topicMode()) return [...new Set(st.tp.flatMap(t => (tpInfo(t) || {weeks: []}).weeks))].sort((a, b) => a - b);
   return st.wk[st.subj].slice();
 }
@@ -158,8 +160,8 @@ function weeksLabel(ws, long) {
     return meta.tps.length <= 3 ? names.join(', ') : `${meta.tps.length} тақырып`;
   }
   if (meta && meta.eras && meta.eras.length && ws === meta.weeks) {
-    const names = meta.eras.map(e => HERAS.find(x => x.n === e).title);
-    return meta.eras.length === 5 ? 'Барлық дәуірлер' : names.join(', ');
+    const ER = SUBJ[meta.subj].eras(); const names = meta.eras.map(e => ER.find(x => x.n === e).title);
+    return meta.eras.length === ER.length ? 'Барлық дәуірлер' : names.join(', ');
   }
   if (ws.length === WK().length && ws.length > 1) return `Барлық ${ws.length} апта`;
   if (ws.length === 1) { const W = WK().find(w => w.n === ws[0]); return `${ws[0]}-апта` + (long && W ? ` · ${W.title}` : ''); }
@@ -214,7 +216,7 @@ function fillWeeks() {
       box.appendChild(lab);
     });
   } else if (eraMode()) {
-    HERAS.forEach(e => {
+    S().eras().forEach(e => {
       const lab = el('label', 'wk era'); lab.title = e.weeks.map(n => `${n}-апта: ${wInfo(n).title}`).join('\n');
       const cb = el('input'); cb.type = 'checkbox'; cb.value = e.n; cb.checked = st.eras.includes(e.n);
       cb.onchange = () => { st.eras = [...box.querySelectorAll('input:checked')].map(i => +i.value).sort((a, b) => a - b); save(); showWeek(); };
@@ -238,7 +240,7 @@ function fillWeeks() {
 }
 function setAll(on) {
   document.querySelectorAll('#weeks input').forEach(i => { i.checked = on; });
-  if (eraMode()) st.eras = on ? HERAS.map(e => e.n) : [];
+  if (eraMode()) st.eras = on ? S().eras().map(e => e.n) : [];
   else if (topicMode()) st.tp = on ? TP().map(t => t.n) : [];
   else st.wk[st.subj] = on ? WK().filter(x => !x.soon).map(x => x.n) : [];
   save(); showWeek();
@@ -251,7 +253,7 @@ function showWeek() {
   else if (eraMode()) $('#weekInfo').textContent = `${st.eras.length} дәуір · ${k} апта (${ws[0]}–${ws[k - 1]}). Сұрақтар апталар арасында тең бөлінеді. Қолжетімді: A ${av.A} · B ${av.B} · C ${av.C}.`;
   else if (k === 1) { const x = wInfo(ws[0]); $('#weekInfo').textContent = `${x.m}-ай, ${x.w}-апта. Тақырыптар: ${x.topics.join('; ')}. Қолжетімді: A ${av.A} · B ${av.B} · C ${av.C}.`; }
   else $('#weekInfo').textContent = `${weeksLabel(ws)} таңдалды (${k}). Сұрақтар апталар арасында тең бөлінеді. Қолжетімді: A ${av.A} · B ${av.B} · C ${av.C}.`;
-  $('#wkCount').textContent = eraMode() ? `${st.eras.length} / 5` : topicMode() ? `${st.tp.length} / ${TP().length}` : (k ? `${k} / ${WK().length}` : '0');
+  $('#wkCount').textContent = eraMode() ? `${st.eras.length} / ${S().eras().length}` : topicMode() ? `${st.tp.length} / ${TP().length}` : (k ? `${k} / ${WK().length}` : '0');
   ['A', 'B', 'C'].forEach(L => { const inp = $('#n' + L); inp.max = Math.max(0, av[L]); inp.nextElementSibling.textContent = '/ ' + av[L]; if (k && +inp.value > av[L]) { inp.value = av[L]; st['n' + L] = av[L]; } });
 }
 function bind() {
@@ -311,7 +313,7 @@ async function build() {
   $('#summary').textContent = 'Сұрақтар жүктелуде…';
   try { await Promise.all(ws.map(loadWeek)); } catch (e) { $('#summary').textContent = 'Кейбір апталардың сұрақтары жүктелмеді.'; return; }
   const seed = parseInt($('#seed').value) || 1;
-  const r = rng(seed * 7919 + ws.reduce((s, w) => s * 31 + w, {hist: 11, bio: 13, chem: 17, msav: 19, geom: 23, geo: 29}[st.subj] || 7));
+  const r = rng(seed * 7919 + ws.reduce((s, w) => s * 31 + w, {hist: 11, bio: 13, chem: 17, msav: 19, geom: 23, geo: 29, wh: 31}[st.subj] || 7));
   let pick = [];
   const tm = topicMode(), units = tm ? st.tp.slice() : ws;
   const poolOf = (u, L) => tm ? ws.flatMap(w => bank(w).items.filter(i => i.tn === u && i.l === L).map(i => Object.assign({w}, i)))
@@ -385,7 +387,7 @@ function swap(i) {
 function fileTag() {
   const ws = meta.weeks;
   let w = ws.length === WK().length && ws.length > 1 ? 'барлық-апта' : ws.length === 1 ? `${pad(ws[0])}-апта` : `апталар-${weeksLabel(ws.slice()).replace('-апталар', '').replace(/, /g, '_').replace(/–/g, '-')}`;
-  if (meta.eras) w = meta.eras.length === 5 ? 'барлық-дәуір' : 'дәуір-' + meta.eras.join('_');
+  if (meta.eras) w = meta.eras.length === SUBJ[meta.subj].eras().length ? 'барлық-дәуір' : 'дәуір-' + meta.eras.join('_');
   if (meta.tps) w = meta.tps.length === SUBJ[meta.subj].topics().length ? 'барлық-тақырып' : 'тақырып-' + (meta.tps.length > 6 ? meta.tps.length : meta.tps.join('_'));
   return `JUZ40_${SUBJ[meta.subj].short}_${w}_${(st.name || 'Куратор').trim().replace(/\s+/g, '_')}_${sel.length}сұрақ`;
 }
@@ -579,6 +581,7 @@ function route(onChange) {
   document.body.classList.toggle('t-ms', on && k === 'msav');
   document.body.classList.toggle('t-geom', on && k === 'geom');
   document.body.classList.toggle('t-geo', on && k === 'geo');
+  document.body.classList.toggle('t-wh', on && k === 'wh');
   if (!on) { home(); $('#subTitle').textContent = 'Пәнді таңда'; return; }
   if (st.subj !== k && onChange) onChange();
   st.subj = k; if (!st.wk[k]) st.wk[k] = [1]; save(); fillWeeks();

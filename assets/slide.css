@@ -186,3 +186,14 @@
 .slide.geo .ak .l{background:#00427B}
 .cap .slide.geo .hcard,.cap .slide.geo .qcard,.cap .slide.geo .akhead{border:1px solid #C9D8E8;border-left:3px solid #00427B}
 .hpage.geo{--hc:#00427B;--hl:#EAF1F8}
+.slide.wh .hcard,.slide.wh .qcard,.slide.wh .akhead{border-left-color:#F07336}
+.slide.wh .subj{color:#F07336}
+.slide.wh .subj i{background:#F07336}
+.slide.wh .tag{background:#F07336}
+.slide.wh .qn{color:#F07336}
+.slide.wh .opt b{border-color:#F07336;color:#17404E}
+.slide.wh .akhead p,.slide.wh .ak .n{color:#9A5B3C}
+.slide.wh .ak{border-color:#FADBCB}
+.slide.wh .ak .l{background:#F07336}
+.cap .slide.wh .hcard,.cap .slide.wh .qcard,.cap .slide.wh .akhead{border:1px solid #FADBCB;border-left:3px solid #F07336}
+.hpage.wh{--hc:#E2601E;--hl:#FFF1EA}
