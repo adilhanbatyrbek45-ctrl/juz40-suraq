@@ -12,7 +12,8 @@ const SUBJ = {
   msav: {name: 'Математикалық сауаттылық', short: 'МатСауат', file: w => `data/ms/s${pad(w)}.js`, key: w => 's' + w, weeks: () => window.SWEEKS, cls: 'ms', icon: 'assets/icon_ms.png', ftex: true, topics: () => window.STOPICS},
   geom: {name: 'Геометрия', short: 'Геометрия', file: w => `data/geom/g${pad(w)}.js`, key: w => 'g' + w, weeks: () => window.GWEEKS, cls: 'geom', icon: 'assets/icon_geom.png', tex: true, mixed: true},
   geo: {name: 'География', short: 'География', file: w => `data/geo/e${pad(w)}.js`, key: w => 'e' + w, weeks: () => window.EWEEKS, cls: 'geo', icon: 'assets/icon_geo.png'},
-  wh: {name: 'Дүниежүзі тарихы', short: 'Д.Тарих', file: w => `data/wh/d${pad(w)}.js`, key: w => 'd' + w, weeks: () => window.DWEEKS, cls: 'wh', icon: 'assets/icon_wh.png', eras: () => window.DERAS}
+  wh: {name: 'Дүниежүзі тарихы', short: 'Д.Тарих', file: w => `data/wh/d${pad(w)}.js`, key: w => 'd' + w, weeks: () => window.DWEEKS, cls: 'wh', icon: 'assets/icon_wh.png', eras: () => window.DERAS},
+  adeb: {name: 'Қазақ әдебиеті', short: 'Әдебиет', file: w => `data/adeb/a${pad(w)}.js`, key: w => 'a' + w, weeks: () => window.AWEEKS, cls: 'adeb', icon: 'assets/icon_adeb.png'}
 };
 /* all subjects on the home page; only those in SUBJ are ready */
 const HOME = [['math', 'Математика', '∑'], ['inf', 'Информатика', '</>'], ['hist', 'Қазақстан тарихы', '⌛'], ['bio', 'Биология', '❦'], ['chem', 'Химия', '⚗'],
@@ -44,6 +45,7 @@ if (!st.wk.msav) st.wk.msav = [1];
 if (!st.wk.geom) st.wk.geom = [1];
 if (!st.wk.geo) st.wk.geo = [1];
 if (!st.wk.wh) st.wk.wh = [1];
+if (!st.wk.adeb) st.wk.adeb = [1];
 delete st.weeks;
 const S = () => SUBJ[st.subj];
 const WK = () => S().weeks();
@@ -313,7 +315,7 @@ async function build() {
   $('#summary').textContent = 'Сұрақтар жүктелуде…';
   try { await Promise.all(ws.map(loadWeek)); } catch (e) { $('#summary').textContent = 'Кейбір апталардың сұрақтары жүктелмеді.'; return; }
   const seed = parseInt($('#seed').value) || 1;
-  const r = rng(seed * 7919 + ws.reduce((s, w) => s * 31 + w, {hist: 11, bio: 13, chem: 17, msav: 19, geom: 23, geo: 29, wh: 31}[st.subj] || 7));
+  const r = rng(seed * 7919 + ws.reduce((s, w) => s * 31 + w, {hist: 11, bio: 13, chem: 17, msav: 19, geom: 23, geo: 29, wh: 31, adeb: 37}[st.subj] || 7));
   let pick = [];
   const tm = topicMode(), units = tm ? st.tp.slice() : ws;
   const poolOf = (u, L) => tm ? ws.flatMap(w => bank(w).items.filter(i => i.tn === u && i.l === L).map(i => Object.assign({w}, i)))
@@ -582,6 +584,7 @@ function route(onChange) {
   document.body.classList.toggle('t-geom', on && k === 'geom');
   document.body.classList.toggle('t-geo', on && k === 'geo');
   document.body.classList.toggle('t-wh', on && k === 'wh');
+  document.body.classList.toggle('t-adeb', on && k === 'adeb');
   if (!on) { home(); $('#subTitle').textContent = 'Пәнді таңда'; return; }
   if (st.subj !== k && onChange) onChange();
   st.subj = k; if (!st.wk[k]) st.wk[k] = [1]; save(); fillWeeks();

@@ -197,3 +197,14 @@
 .slide.wh .ak .l{background:#F07336}
 .cap .slide.wh .hcard,.cap .slide.wh .qcard,.cap .slide.wh .akhead{border:1px solid #FADBCB;border-left:3px solid #F07336}
 .hpage.wh{--hc:#E2601E;--hl:#FFF1EA}
+.slide.adeb .hcard,.slide.adeb .qcard,.slide.adeb .akhead{border-left-color:#BB8E52}
+.slide.adeb .subj{color:#BB8E52}
+.slide.adeb .subj i{background:#BB8E52}
+.slide.adeb .tag{background:#BB8E52}
+.slide.adeb .qn{color:#BB8E52}
+.slide.adeb .opt b{border-color:#BB8E52;color:#17404E}
+.slide.adeb .akhead p,.slide.adeb .ak .n{color:#8A6A44}
+.slide.adeb .ak{border-color:#F1DFC6}
+.slide.adeb .ak .l{background:#BB8E52}
+.cap .slide.adeb .hcard,.cap .slide.adeb .qcard,.cap .slide.adeb .akhead{border:1px solid #F1DFC6;border-left:3px solid #BB8E52}
+.hpage.adeb{--hc:#9C7340;--hl:#FFF4E6}
