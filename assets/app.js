@@ -13,7 +13,7 @@ const SUBJ = {
   geom: {name: 'Геометрия', short: 'Геометрия', file: w => `data/geom/g${pad(w)}.js`, key: w => 'g' + w, weeks: () => window.GWEEKS, cls: 'geom', icon: 'assets/icon_geom.png', tex: true, mixed: true},
   geo: {name: 'География', short: 'География', file: w => `data/geo/e${pad(w)}.js`, key: w => 'e' + w, weeks: () => window.EWEEKS, cls: 'geo', icon: 'assets/icon_geo.png'},
   wh: {name: 'Дүниежүзі тарихы', short: 'Д.Тарих', file: w => `data/wh/d${pad(w)}.js`, key: w => 'd' + w, weeks: () => window.DWEEKS, cls: 'wh', icon: 'assets/icon_wh.png', eras: () => window.DERAS},
-  adeb: {name: 'Қазақ әдебиеті', short: 'Әдебиет', file: w => `data/adeb/a${pad(w)}.js`, key: w => 'a' + w, weeks: () => window.AWEEKS, cls: 'adeb', icon: 'assets/icon_adeb.png'}
+  adeb: {name: 'Қазақ әдебиеті', short: 'Әдебиет', file: w => `data/adeb/a${pad(w)}.js`, key: w => 'a' + w, weeks: () => window.AWEEKS, cls: 'adeb', icon: 'assets/icon_adeb.png', topics: () => window.ATOPICS, tpName: 'Шығармалар бойынша', tpHead: '1. Шығармалар', tpWord: 'шығарма'}
 };
 /* all subjects on the home page; only those in SUBJ are ready */
 const HOME = [['math', 'Математика', '∑'], ['inf', 'Информатика', '</>'], ['hist', 'Қазақстан тарихы', '⌛'], ['bio', 'Биология', '❦'], ['chem', 'Химия', '⚗'],
@@ -202,9 +202,9 @@ function fillWeeks() {
   const sb = SUBJ[st.subj], m2 = $('#modeBar button[data-alt]');
   $('#modeBar').hidden = !(sb.eras || sb.topics);
   if (sb.eras) { m2.dataset.m = 'era'; m2.textContent = 'Дәуірлер бойынша'; }
-  if (sb.topics) { m2.dataset.m = 'topic'; m2.textContent = 'Тақырыптар бойынша'; }
+  if (sb.topics) { m2.dataset.m = 'topic'; m2.textContent = sb.tpName || 'Тақырыптар бойынша'; }
   document.querySelectorAll('#modeBar button').forEach(b => b.classList.toggle('on', b.dataset.m === st.mode || (b.dataset.m === 'week' && !eraMode() && !topicMode())));
-  $('#selTitle').textContent = eraMode() ? '1. Дәуірлер' : topicMode() ? '1. Тақырыптар' : '1. Апталар (тақырыптар)';
+  $('#selTitle').textContent = eraMode() ? '1. Дәуірлер' : topicMode() ? (S().tpHead || '1. Тақырыптар') : '1. Апталар (тақырыптар)';
   $('#subTitle').textContent = S().name;
   if (topicMode()) {
     let lastM = 0;
@@ -250,8 +250,8 @@ function setAll(on) {
 function showWeek() {
   const ws = curWeeks(), k = ws.length;
   const av = {A: avail('A'), B: avail('B'), C: avail('C')};
-  if (!k) { $('#weekInfo').textContent = eraMode() ? 'Кемінде бір дәуір таңда.' : topicMode() ? 'Кемінде бір тақырып таңда.' : 'Кемінде бір апта таңда.'; }
-  else if (topicMode()) $('#weekInfo').textContent = `${st.tp.length} тақырып таңдалды (${weeksLabel(ws)}). Сұрақтар тақырыптар арасында тең бөлінеді. Қолжетімді: A ${av.A} · B ${av.B} · C ${av.C}.`;
+  if (!k) { $('#weekInfo').textContent = eraMode() ? 'Кемінде бір дәуір таңда.' : topicMode() ? `Кемінде бір ${S().tpWord || 'тақырып'} таңда.` : 'Кемінде бір апта таңда.'; }
+  else if (topicMode()) $('#weekInfo').textContent = `${st.tp.length} ${S().tpWord || 'тақырып'} таңдалды (${weeksLabel(ws)}). Сұрақтар олардың арасында тең бөлінеді. Қолжетімді: A ${av.A} · B ${av.B} · C ${av.C}.`;
   else if (eraMode()) $('#weekInfo').textContent = `${st.eras.length} дәуір · ${k} апта (${ws[0]}–${ws[k - 1]}). Сұрақтар апталар арасында тең бөлінеді. Қолжетімді: A ${av.A} · B ${av.B} · C ${av.C}.`;
   else if (k === 1) { const x = wInfo(ws[0]); $('#weekInfo').textContent = `${x.m}-ай, ${x.w}-апта. Тақырыптар: ${x.topics.join('; ')}. Қолжетімді: A ${av.A} · B ${av.B} · C ${av.C}.`; }
   else $('#weekInfo').textContent = `${weeksLabel(ws)} таңдалды (${k}). Сұрақтар апталар арасында тең бөлінеді. Қолжетімді: A ${av.A} · B ${av.B} · C ${av.C}.`;
@@ -308,7 +308,7 @@ function relabel() {
 
 async function build() {
   const ws = curWeeks();
-  if (!ws.length) { $('#summary').textContent = eraMode() ? 'Кемінде бір дәуір таңда.' : topicMode() ? 'Кемінде бір тақырып таңда.' : 'Кемінде бір апта таңда.'; return; }
+  if (!ws.length) { $('#summary').textContent = eraMode() ? 'Кемінде бір дәуір таңда.' : topicMode() ? `Кемінде бір ${S().tpWord || 'тақырып'} таңда.` : 'Кемінде бір апта таңда.'; return; }
   ['nA', 'nB', 'nC'].forEach(k => { st[k] = clamp(k, $('#' + k).value); $('#' + k).value = st[k]; });
   save();
   if (!(st.nA + st.nB + st.nC)) { $('#summary').textContent = 'Кемінде 1 сұрақ таңда.'; return; }
