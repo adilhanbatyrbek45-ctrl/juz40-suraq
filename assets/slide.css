@@ -173,7 +173,7 @@
 .slide.geom[data-fit="2"] .opts .opt,.slide.geom[data-fit="3"] .opts .opt{min-height:48px;margin:2px 0}
 .slide.geom .qfig{max-width:700px;max-height:470px}
 .slide.geom[data-fit="1"] .qfig{max-height:400px}.slide.geom[data-fit="2"] .qfig{max-height:340px}.slide.geom[data-fit="3"] .qfig{max-height:290px}
-.hpage.geom{--hc:#00998A;--hl:#E0FFFC}
+.hpage.geom{--hc:#00998A;--hl:#EFFFFE}
 
 .slide.geo .hcard,.slide.geo .qcard,.slide.geo .akhead{border-left-color:#00427B}
 .slide.geo .subj{color:#00427B}

@@ -129,7 +129,7 @@ body.t-math{--t:#1B36B0;--t2:#3550C8;--bg:#F3F6FF;--line:#DCE4FA;--mut:#5A6894}
 .weeks .tpm{grid-column:1/-1;font-size:12px;font-weight:700;color:var(--mut);margin:6px 0 0;text-transform:uppercase;letter-spacing:.04em}
 .wk.tp em{margin-left:auto;font-style:normal;font-size:11px;color:var(--mut);white-space:nowrap}
 
-.sc-card.c-geom i{background:#E0FFFC;color:#00998A}.sc-card.c-geom{border-top:4px solid #00998A}
+.sc-card.c-geom i{background:#EFFFFE;color:#00998A}.sc-card.c-geom{border-top:4px solid #00998A}
 body.t-geom{--t:#007A6E;--t2:#00998A;--bg:#F0FBFA;--line:#BFE5E2;--mut:#3E7D76}
 
 .sc-card.c-geo i{background:#EAF1F8;color:#00427B}.sc-card.c-geo{border-top:4px solid #00427B}
