@@ -208,3 +208,14 @@
 .slide.adeb .ak .l{background:#BB8E52}
 .cap .slide.adeb .hcard,.cap .slide.adeb .qcard,.cap .slide.adeb .akhead{border:1px solid #F1DFC6;border-left:3px solid #BB8E52}
 .hpage.adeb{--hc:#9C7340;--hl:#FFF4E6}
+.slide.kaz .hcard,.slide.kaz .qcard,.slide.kaz .akhead{border-left-color:#B64863}
+.slide.kaz .subj{color:#B64863}
+.slide.kaz .subj i{background:#B64863}
+.slide.kaz .tag{background:#B64863}
+.slide.kaz .qn{color:#B64863}
+.slide.kaz .opt b{border-color:#B64863;color:#17404E}
+.slide.kaz .akhead p,.slide.kaz .ak .n{color:#8A5563}
+.slide.kaz .ak{border-color:#F5D3DB}
+.slide.kaz .ak .l{background:#B64863}
+.cap .slide.kaz .hcard,.cap .slide.kaz .qcard,.cap .slide.kaz .akhead{border:1px solid #F5D3DB;border-left:3px solid #B64863}
+.hpage.kaz{--hc:#9C3750;--hl:#FFECF0}

@@ -13,7 +13,8 @@ const SUBJ = {
   geom: {name: 'Геометрия', short: 'Геометрия', file: w => `data/geom/g${pad(w)}.js`, key: w => 'g' + w, weeks: () => window.GWEEKS, cls: 'geom', icon: 'assets/icon_geom.png', tex: true, mixed: true},
   geo: {name: 'География', short: 'География', file: w => `data/geo/e${pad(w)}.js`, key: w => 'e' + w, weeks: () => window.EWEEKS, cls: 'geo', icon: 'assets/icon_geo.png'},
   wh: {name: 'Дүниежүзі тарихы', short: 'Д.Тарих', file: w => `data/wh/d${pad(w)}.js`, key: w => 'd' + w, weeks: () => window.DWEEKS, cls: 'wh', icon: 'assets/icon_wh.png', eras: () => window.DERAS},
-  adeb: {name: 'Қазақ әдебиеті', short: 'Әдебиет', file: w => `data/adeb/a${pad(w)}.js`, key: w => 'a' + w, weeks: () => window.AWEEKS, cls: 'adeb', icon: 'assets/icon_adeb.png', topics: () => window.ATOPICS, tpName: 'Шығармалар бойынша', tpHead: '1. Шығармалар', tpWord: 'шығарма'}
+  adeb: {name: 'Қазақ әдебиеті', short: 'Әдебиет', file: w => `data/adeb/a${pad(w)}.js`, key: w => 'a' + w, weeks: () => window.AWEEKS, cls: 'adeb', icon: 'assets/icon_adeb.png', topics: () => window.ATOPICS, tpName: 'Шығармалар бойынша', tpHead: '1. Шығармалар', tpWord: 'шығарма'},
+  kaz: {name: 'Қазақ тілі', short: 'Қазақ тілі', file: w => `data/kaz/k${pad(w)}.js`, key: w => 'k' + w, weeks: () => window.KWEEKS, cls: 'kaz', icon: 'assets/icon_kaz.png'}
 };
 /* all subjects on the home page; only those in SUBJ are ready */
 const HOME = [['math', 'Математика', '∑'], ['inf', 'Информатика', '</>'], ['hist', 'Қазақстан тарихы', '⌛'], ['bio', 'Биология', '❦'], ['chem', 'Химия', '⚗'],
@@ -46,6 +47,7 @@ if (!st.wk.geom) st.wk.geom = [1];
 if (!st.wk.geo) st.wk.geo = [1];
 if (!st.wk.wh) st.wk.wh = [1];
 if (!st.wk.adeb) st.wk.adeb = [1];
+if (!st.wk.kaz) st.wk.kaz = [1];
 delete st.weeks;
 const S = () => SUBJ[st.subj];
 const WK = () => S().weeks();
@@ -315,7 +317,7 @@ async function build() {
   $('#summary').textContent = 'Сұрақтар жүктелуде…';
   try { await Promise.all(ws.map(loadWeek)); } catch (e) { $('#summary').textContent = 'Кейбір апталардың сұрақтары жүктелмеді.'; return; }
   const seed = parseInt($('#seed').value) || 1;
-  const r = rng(seed * 7919 + ws.reduce((s, w) => s * 31 + w, {hist: 11, bio: 13, chem: 17, msav: 19, geom: 23, geo: 29, wh: 31, adeb: 37}[st.subj] || 7));
+  const r = rng(seed * 7919 + ws.reduce((s, w) => s * 31 + w, {hist: 11, bio: 13, chem: 17, msav: 19, geom: 23, geo: 29, wh: 31, adeb: 37, kaz: 41}[st.subj] || 7));
   let pick = [];
   const tm = topicMode(), units = tm ? st.tp.slice() : ws;
   const poolOf = (u, L) => tm ? ws.flatMap(w => bank(w).items.filter(i => i.tn === u && i.l === L).map(i => Object.assign({w}, i)))
@@ -585,6 +587,7 @@ function route(onChange) {
   document.body.classList.toggle('t-geo', on && k === 'geo');
   document.body.classList.toggle('t-wh', on && k === 'wh');
   document.body.classList.toggle('t-adeb', on && k === 'adeb');
+  document.body.classList.toggle('t-kaz', on && k === 'kaz');
   if (!on) { home(); $('#subTitle').textContent = 'Пәнді таңда'; return; }
   if (st.subj !== k && onChange) onChange();
   st.subj = k; if (!st.wk[k]) st.wk[k] = [1]; save(); fillWeeks();
