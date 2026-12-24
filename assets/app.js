@@ -177,6 +177,7 @@ function weeksLabel(ws, long) {
   }
   return parts.join(', ') + '-апталар';
 }
+const motiv = () => window.motivSlides ? motivSlides(SUBJ[meta.subj].cls) : [];   // мотивация: always the very last slides
 function keySlides(list) {
   const out = [];
   for (let p = 0; p < list.length; p += 100) {
@@ -346,7 +347,7 @@ function render() {
   const g = $('#grid'); g.innerHTML = '';
   $('#summary').innerHTML = '';
   const b = el('b', null, SUBJ[meta.subj].name + ' · ' + weeksLabel(meta.weeks, true));
-  $('#summary').append(b, document.createTextNode(` — ${sel.length} сұрақ (A ${meta.cnt.A} · B ${meta.cnt.B} · C ${meta.cnt.C}) + жауаптар беті · Нұсқа №${meta.seed}`));
+  $('#summary').append(b, document.createTextNode(` — ${sel.length} сұрақ (A ${meta.cnt.A} · B ${meta.cnt.B} · C ${meta.cnt.C}) + жауаптар беті + ${window.MOTIV_COUNT || 0} мотивация · Нұсқа №${meta.seed}`));
   const LIM = showAll ? sel.length : Math.min(sel.length, 60);
   sel.slice(0, LIM).forEach((it, i) => g.appendChild(thumb(qSlide(it, i + 1), it, i)));
   if (LIM < sel.length) {
@@ -355,10 +356,11 @@ function render() {
     g.appendChild(more);
   }
   keySlides(sel).forEach(s => g.appendChild(thumb(s)));
+  motiv().forEach(s => g.appendChild(thumb(s, null, null, 'Мотивация слайды')));
   requestAnimationFrame(scaleThumbs);
   $('#dl').hidden = false;
 }
-function thumb(s, it, idx) {
+function thumb(s, it, idx, label) {
   const t = el('div', 'thumb'), sc = el('div', 'sc');
   sc.appendChild(s); t.appendChild(sc);
   const m = el('div', 'meta');
@@ -367,7 +369,7 @@ function thumb(s, it, idx) {
     const sw = el('button', null, '↻ ауыстыру'); sw.title = 'Осы апта мен деңгейдің басқа сұрағына ауыстыру';
     sw.onclick = () => swap(idx);
     m.append(el('span', 'ans', 'Жауап: ' + 'ABCD'[it.a]), sw);
-  } else m.append(el('span', null, 'Жауаптар беті'));
+  } else m.append(el('span', null, label || 'Жауаптар беті'));
   t.appendChild(m);
   return t;
 }
@@ -399,6 +401,7 @@ async function printOut(q, a) {
   const P = $('#print'); P.innerHTML = '';
   if (q) sel.forEach((it, i) => P.appendChild(qSlide(it, i + 1)));
   if (a) keySlides(sel).forEach(s => P.appendChild(s));
+  if (q) motiv().forEach(s => P.appendChild(s));
   P.style.display = 'block'; P.style.position = 'absolute'; P.style.left = '-99999px';
   await document.fonts.ready;
   await Promise.all([...P.querySelectorAll('img')].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; })));
@@ -412,6 +415,7 @@ async function buildPrint(q, a) {
   const P = $('#print'); P.innerHTML = '';
   if (q) sel.forEach((it, i) => P.appendChild(qSlide(it, i + 1)));
   if (a) keySlides(sel).forEach(s => P.appendChild(s));
+  if (q) motiv().forEach(s => P.appendChild(s));
   P.style.cssText = 'display:block;position:absolute;left:-30000px;top:0';
   await document.fonts.ready;
   await Promise.all([...P.querySelectorAll('img')].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; })));
