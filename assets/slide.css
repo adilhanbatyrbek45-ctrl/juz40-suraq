@@ -219,3 +219,14 @@
 .slide.kaz .ak .l{background:#B64863}
 .cap .slide.kaz .hcard,.cap .slide.kaz .qcard,.cap .slide.kaz .akhead{border:1px solid #F5D3DB;border-left:3px solid #B64863}
 .hpage.kaz{--hc:#9C3750;--hl:#FFECF0}
+.slide.law .hcard,.slide.law .qcard,.slide.law .akhead{border-left-color:#007069}
+.slide.law .subj{color:#007069}
+.slide.law .subj i{background:#007069}
+.slide.law .tag{background:#007069}
+.slide.law .qn{color:#007069}
+.slide.law .opt b{border-color:#007069;color:#17404E}
+.slide.law .akhead p,.slide.law .ak .n{color:#3F726E}
+.slide.law .ak{border-color:#BFE0DD}
+.slide.law .ak .l{background:#007069}
+.cap .slide.law .hcard,.cap .slide.law .qcard,.cap .slide.law .akhead{border:1px solid #BFE0DD;border-left:3px solid #007069}
+.hpage.law{--hc:#00625C;--hl:#E6F3F2}
