@@ -1,4 +1,4 @@
-/* JUZ40 · мотивация слайдтары (24 шаблон, пән түсімен). Әр жүктеудің ең соңында шығады. */
+/* JUZ40 · мотивация слайдтары (24 шаблон, пән түсімен). Әр жүктеудің ең соңында біреуі шығады. */
 (() => {
 const COLORS = {'': '#17404E', hist: '#AE2A00', math: '#1B36B0', bio: '#008240', chem: '#007EFF', ms: '#19A9B9',
   geom: '#00998A', geo: '#00427B', wh: '#F07336', adeb: '#BB8E52', kaz: '#B64863'};
@@ -94,7 +94,7 @@ const T = [
   ['butterfly', 'l', 0, 'Өзгеріс бірден|болмайды,', 'бірақ ол бүгіннен|басталады.']
 ];
 
-function slide([art, lay, dark, a, b, sub], n, base) {
+function slide([art, lay, dark, a, b, sub], n, base, page) {
   const c = dark ? mix(base, '#ffffff', .12) : base, m = mix(base, '#ffffff', dark ? .5 : .4), p = dark ? 'none' : mix(base, '#ffffff', .91);
   const ink = dark ? '#ffffff' : '#151515', acc = dark ? mix(base, '#ffffff', .68) : base, line = dark ? mix(base, '#ffffff', .55) : base;
   const s = document.createElement('div'); s.className = 'slide motiv';
@@ -117,9 +117,9 @@ function slide([art, lay, dark, a, b, sub], n, base) {
   const line1 = (t, col) => { div(`left:${x}px;top:${y}px;width:${lay === 'c' ? 1700 : 840}px;text-align:${align};font-size:${size}px;line-height:${lh}px;white-space:nowrap;text-transform:uppercase;color:${col}`, t); y += lh; };
   al.forEach(t => line1(t, ink)); bl.forEach(t => line1(t, acc));
   if (sub) div(`left:${x}px;top:${y + 48}px;font-size:36px;font-weight:500;color:${dark ? '#ffffff' : '#444444'}`, sub);
-  div(`left:860px;top:1018px;width:200px;text-align:center;font-size:34px;line-height:44px;color:${line}`, String(n));
+  div(`left:860px;top:1018px;width:200px;text-align:center;font-size:34px;line-height:44px;color:${line}`, String(page));
   return s;
 }
-window.motivSlides = cls => T.map((t, i) => slide(t, i + 1, COLORS[cls || ''] || COLORS['']));
+window.motivSlide = (i, cls, page) => slide(T[i], i + 1, COLORS[cls || ''] || COLORS[''], page);
 window.MOTIV_COUNT = T.length;
 })();

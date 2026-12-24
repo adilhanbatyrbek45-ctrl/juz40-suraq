@@ -177,7 +177,9 @@ function weeksLabel(ws, long) {
   }
   return parts.join(', ') + '-апталар';
 }
-const motiv = () => window.motivSlides ? motivSlides(SUBJ[meta.subj].cls) : [];   // мотивация: always the very last slides
+// one motivation slide, always the very last; its number is the page number in the full file
+const motiv = () => window.motivSlide ? [motivSlide(meta.motiv, SUBJ[meta.subj].cls, sel.length + keySlides(sel).length + 1)] : [];
+function swapMotiv() { meta.motiv = (meta.motiv + 1) % MOTIV_COUNT; render(); }
 function keySlides(list) {
   const out = [];
   for (let p = 0; p < list.length; p += 100) {
@@ -340,14 +342,14 @@ async function build() {
   if (st.ord === 'mix') pick = shuffle(pick, r);
   sel = pick; showAll = false;
   const cnt = {A: 0, B: 0, C: 0}; pick.forEach(i => cnt[i.l]++);
-  meta = {subj: st.subj, weeks: ws, eras: eraMode() ? st.eras.slice() : null, tps: topicMode() ? st.tp.slice() : null, seed, cnt};
+  meta = {motiv: Math.floor(Math.random() * (window.MOTIV_COUNT || 1)), subj: st.subj, weeks: ws, eras: eraMode() ? st.eras.slice() : null, tps: topicMode() ? st.tp.slice() : null, seed, cnt};
   render();
 }
 function render() {
   const g = $('#grid'); g.innerHTML = '';
   $('#summary').innerHTML = '';
   const b = el('b', null, SUBJ[meta.subj].name + ' · ' + weeksLabel(meta.weeks, true));
-  $('#summary').append(b, document.createTextNode(` — ${sel.length} сұрақ (A ${meta.cnt.A} · B ${meta.cnt.B} · C ${meta.cnt.C}) + жауаптар беті + ${window.MOTIV_COUNT || 0} мотивация · Нұсқа №${meta.seed}`));
+  $('#summary').append(b, document.createTextNode(` — ${sel.length} сұрақ (A ${meta.cnt.A} · B ${meta.cnt.B} · C ${meta.cnt.C}) + жауаптар беті + 1 мотивация · Нұсқа №${meta.seed}`));
   const LIM = showAll ? sel.length : Math.min(sel.length, 60);
   sel.slice(0, LIM).forEach((it, i) => g.appendChild(thumb(qSlide(it, i + 1), it, i)));
   if (LIM < sel.length) {
@@ -356,7 +358,11 @@ function render() {
     g.appendChild(more);
   }
   keySlides(sel).forEach(s => g.appendChild(thumb(s)));
-  motiv().forEach(s => g.appendChild(thumb(s, null, null, 'Мотивация слайды')));
+  motiv().forEach(s => {
+    const t = thumb(s, null, null, `Мотивация ${meta.motiv + 1} / ${MOTIV_COUNT}`);
+    const sw = el('button', 'msw', '↻ ауыстыру'); sw.title = 'Басқа мотивация слайды'; sw.onclick = swapMotiv;
+    t.querySelector('.meta').appendChild(sw); g.appendChild(t);
+  });
   requestAnimationFrame(scaleThumbs);
   $('#dl').hidden = false;
 }
