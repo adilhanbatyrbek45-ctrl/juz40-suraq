@@ -120,7 +120,7 @@ function loadWeek(w) {
 function frame(subj) {
   const sb = SUBJ[subj || (meta && meta.subj) || st.subj];
   const s = el('div', 'slide' + (sb.cls ? ' ' + sb.cls : ''));
-  const bg = el('img', 'bg'); bg.src = sb.cls ? `assets/bg_${sb.cls}.svg?v=4` : 'assets/bg.svg'; s.appendChild(bg);
+  const bg = el('img', 'bg'); bg.src = sb.cls ? `assets/bg_${sb.cls}.svg?v=5` : 'assets/bg.svg?v=5'; s.appendChild(bg);
   const h = el('div', 'hdr'), c = el('div', 'hcard'), sub = el('div', 'subj');
   const ic = el('img'); ic.src = sb.icon; sub.append(ic, el('i'), el('span', null, sb.name));
   c.append(sub, el('div', 'who', st.name.trim() || 'Куратор'));
