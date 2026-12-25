@@ -230,3 +230,20 @@
 .slide.law .ak .l{background:#007069}
 .cap .slide.law .hcard,.cap .slide.law .qcard,.cap .slide.law .akhead{border:1px solid #BFE0DD;border-left:3px solid #007069}
 .hpage.law{--hc:#00625C;--hl:#E6F3F2}
+/* Физика */
+.slide.phys .hcard,.slide.phys .qcard,.slide.phys .akhead{border-left-color:#863E98}
+.slide.phys .subj{color:#863E98}
+.slide.phys .subj i{background:#863E98}
+.slide.phys .tag{background:#863E98}
+.slide.phys .qn{color:#863E98}
+.slide.phys .opt b{border-color:#863E98;color:#17404E}
+.slide.phys .akhead p,.slide.phys .ak .n{color:#7B5585}
+.slide.phys .ak{border-color:#E0C8E6}
+.slide.phys .ak .l{background:#863E98}
+.cap .slide.phys .hcard,.cap .slide.phys .qcard,.cap .slide.phys .akhead{border:1px solid #E0C8E6;border-left:3px solid #863E98}
+.hpage.phys{--hc:#7A3589;--hl:#F6ECF8}
+.slide.phys .qt,.hpage.phys .hqt{white-space:pre-line}
+.slide.phys .opts .opt{min-height:60px;margin:6px 0}
+.slide.phys .opt .tex{display:inline-block;padding:4px 0}
+.slide.phys[data-fit="2"] .opts .opt,.slide.phys[data-fit="3"] .opts .opt{min-height:48px;margin:2px 0}
+.slide.phys .opt .katex{font-size:1.3em}

@@ -15,7 +15,8 @@ const SUBJ = {
   wh: {name: 'Дүниежүзі тарихы', short: 'Д.Тарих', file: w => `data/wh/d${pad(w)}.js`, key: w => 'd' + w, weeks: () => window.DWEEKS, cls: 'wh', icon: 'assets/icon_wh.png', eras: () => window.DERAS},
   adeb: {name: 'Қазақ әдебиеті', short: 'Әдебиет', file: w => `data/adeb/a${pad(w)}.js`, key: w => 'a' + w, weeks: () => window.AWEEKS, cls: 'adeb', icon: 'assets/icon_adeb.png', topics: () => window.ATOPICS, tpName: 'Шығармалар бойынша', tpHead: '1. Шығармалар', tpWord: 'шығарма'},
   kaz: {name: 'Қазақ тілі', short: 'Қазақ тілі', file: w => `data/kaz/k${pad(w)}.js`, key: w => 'k' + w, weeks: () => window.KWEEKS, cls: 'kaz', icon: 'assets/icon_kaz.png'},
-  law: {name: 'Құқық негіздері', short: 'Құқық', file: w => `data/law/l${pad(w)}.js`, key: w => 'l' + w, weeks: () => window.LWEEKS, cls: 'law', icon: 'assets/icon_law.png'}
+  law: {name: 'Құқық негіздері', short: 'Құқық', file: w => `data/law/l${pad(w)}.js`, key: w => 'l' + w, weeks: () => window.LWEEKS, cls: 'law', icon: 'assets/icon_law.png'},
+  phys: {name: 'Физика', short: 'Физика', file: w => `data/phys/p${pad(w)}.js`, key: w => 'p' + w, weeks: () => window.PWEEKS, cls: 'phys', icon: 'assets/icon_phys.png', tex: true, mixed: true}
 };
 /* all subjects on the home page; only those in SUBJ are ready */
 const HOME = [['math', 'Математика', '∑'], ['inf', 'Информатика', '</>'], ['hist', 'Қазақстан тарихы', '⌛'], ['bio', 'Биология', '❦'], ['chem', 'Химия', '⚗'],
@@ -50,6 +51,7 @@ if (!st.wk.wh) st.wk.wh = [1];
 if (!st.wk.adeb) st.wk.adeb = [1];
 if (!st.wk.kaz) st.wk.kaz = [1];
 if (!st.wk.law) st.wk.law = [1];
+if (!st.wk.phys) st.wk.phys = [1];
 delete st.weeks;
 const S = () => SUBJ[st.subj];
 const WK = () => S().weeks();
@@ -313,6 +315,11 @@ function relabel() {
   document.querySelectorAll('.slide .tag').forEach(e => e.textContent = st.tag.trim() || 'SMART');
 }
 
+/* бір есеп үлгісінің (g) сан нұсқалары жиынтыққа қатар түспеуі үшін: алдымен әр үлгіден бір-бірден, сосын екіншілері */
+function spread(a) {
+  const c = {}, k = new Map(a.map(x => [x, x.g ? (c[x.g] = (c[x.g] || 0) + 1) : 1]));
+  return a.slice().sort((x, y) => k.get(x) - k.get(y));
+}
 async function build() {
   const ws = curWeeks();
   if (!ws.length) { $('#summary').textContent = eraMode() ? 'Кемінде бір дәуір таңда.' : topicMode() ? `Кемінде бір ${S().tpWord || 'тақырып'} таңда.` : 'Кемінде бір апта таңда.'; return; }
@@ -322,7 +329,7 @@ async function build() {
   $('#summary').textContent = 'Сұрақтар жүктелуде…';
   try { await Promise.all(ws.map(loadWeek)); } catch (e) { $('#summary').textContent = 'Кейбір апталардың сұрақтары жүктелмеді.'; return; }
   const seed = parseInt($('#seed').value) || 1;
-  const r = rng(seed * 7919 + ws.reduce((s, w) => s * 31 + w, {hist: 11, bio: 13, chem: 17, msav: 19, geom: 23, geo: 29, wh: 31, adeb: 37, kaz: 41, law: 43}[st.subj] || 7));
+  const r = rng(seed * 7919 + ws.reduce((s, w) => s * 31 + w, {hist: 11, bio: 13, chem: 17, msav: 19, geom: 23, geo: 29, wh: 31, adeb: 37, kaz: 41, law: 43, phys: 47}[st.subj] || 7));
   let pick = [];
   const tm = topicMode(), units = tm ? st.tp.slice() : ws;
   const poolOf = (u, L) => tm ? ws.flatMap(w => bank(w).items.filter(i => i.tn === u && i.l === L).map(i => Object.assign({w}, i)))
@@ -338,7 +345,7 @@ async function build() {
       open = open.filter(u => share[u] < P[u].length);
     }
     let lv = [];
-    for (const u of units) lv = lv.concat(shuffle(P[u], r).slice(0, share[u]));
+    for (const u of units) lv = lv.concat(spread(shuffle(P[u], r)).slice(0, share[u]));
     pick = pick.concat(units.length > 1 ? shuffle(lv, r) : lv);
   }
   if (st.ord === 'mix') pick = shuffle(pick, r);
@@ -394,6 +401,8 @@ function swap(i) {
   const used = new Set(sel.map(x => x.id));
   const pool = bank(cur.w, meta.subj).items.filter(x => x.l === cur.l && !used.has(x.id) && (!meta.tps || x.tn === cur.tn));
   if (!pool.length) { alert('Бұл апта мен деңгейде бос сұрақ қалмады.'); return; }
+  const ug = new Set(sel.filter((x, j) => j !== i && x.w === cur.w && x.g).map(x => x.g)), fresh = pool.filter(x => !x.g || !ug.has(x.g) && x.g !== cur.g);
+  if (fresh.length) pool.splice(0, pool.length, ...fresh);
   sel[i] = Object.assign({w: cur.w}, pool[Math.floor(Math.random() * pool.length)]);
   if (!String(meta.seed).endsWith('*')) meta.seed = meta.seed + '*';     // selection no longer reproducible by seed alone
   render();
@@ -508,7 +517,7 @@ function hpOpt(it, i) {
 function hpBlock(it, n) {
   const b = el('div', 'hq');
   const h = el('div', 'hqh');
-  h.append(el('span', 'hn', n + '.'), el('span', 'hlv lvbg' + it.l, it.l), el('span', 'hmeta', `${it.w}-апта · ${it.t}`));
+  h.append(el('span', 'hn', n + '.'), el('span', 'hlv lvbg' + it.l, it.l), el('span', 'hmeta', `${it.w}-апта · ${it.t}` + (it.s ? ` · Оқулық: ${it.s}` : '')));
   b.appendChild(h);
   const q = el('div', 'hqt'); hpText(q, it.q); b.appendChild(q);
   if (it.tbl) b.appendChild(tblEl(it.tbl, 'htbl'));
@@ -601,6 +610,7 @@ function route(onChange) {
   document.body.classList.toggle('t-adeb', on && k === 'adeb');
   document.body.classList.toggle('t-kaz', on && k === 'kaz');
   document.body.classList.toggle('t-law', on && k === 'law');
+  document.body.classList.toggle('t-phys', on && k === 'phys');
   if (!on) { home(); $('#subTitle').textContent = 'Пәнді таңда'; return; }
   if (st.subj !== k && onChange) onChange();
   st.subj = k; if (!st.wk[k]) st.wk[k] = [1]; save(); fillWeeks();
