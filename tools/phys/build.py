@@ -9,6 +9,8 @@
     айнымалылар: m=R(2,9);a=C(2,4,5);?m*a<40 ; <өрнек> – мәні, <!> – жауап; жауап "мәтін <x>" түрінде де бола алады"""
 import json, random, sys, os, re, math
 from collections import Counter
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import fx
 root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 wp = os.path.join(root, 'data', 'phys', 'pweeks.js')
 W = json.loads(open(wp, encoding='utf8').read().split('=', 1)[1].rstrip().rstrip(';'))
@@ -48,6 +50,7 @@ G = {'pi': math.pi, 'sqrt': math.sqrt, 'sin': lambda d: round(math.sin(math.radi
 def vis(s):   # көзге көрінетін ұзындығы (TeX ескеріле)
     s = re.sub(r'\\(d?frac|sqrt|cdot|vec|text|mathrm|left|right|,|;)', '', s); s = re.sub(r'\\[a-zA-Z]+', 'x', s); return len(re.sub(r'[{}$^_\\ ]', '', s)) if '$' in s else len(s)
 
+fx.num = num
 def build(week, src, write=True):
     info = next(w for w in W if w['n'] == week); rng = random.Random(20400000 + week); errs = []; rows = {'A': [], 'B': [], 'C': []}; warn = []
     lv, top, ref, gid = 'A', None, '', [0]
@@ -110,7 +113,7 @@ def build(week, src, write=True):
                     add('B', f'{subj} туралы қате тұжырымды табыңыз', dot(f[0]), [(dot(a), 'Оқулық бойынша бұл – дұрыс тұжырым') for a in p], e=f[1] + '.'); break
     seenq = {}; tpl = []
     def calc(r, more=0):
-        p = [x.strip() for x in r[1:].split('|')]; L, n = p[0][0], int(p[0][1:].rstrip('!') or 3); e = p.pop()[2:].strip() if p[-1].startswith('e:') else None
+        p = [x.strip() for x in r[1:].split('|')]; L, n = p[0][0], 1; e = p.pop()[2:].strip() if p[-1].startswith('e:') else None
         if len(p) != 8 or not e: errs.append(f'есеп форматы ({len(p)}): {r[:90]}'); return
         _, vs, q, an, un, *wr = p
         if not more and p[0][-1] != '!': tpl.append((L, n, r, top, ref, gid[0] + 1))
@@ -158,11 +161,36 @@ def build(week, src, write=True):
         p = [x.strip() for x in r.split('|')]; e = p.pop()[2:].strip() if p[-1].startswith('e:') else None
         if len(p) != 5 or any(x.count('~') != 1 for x in p[2:]): errs.append('формат: ' + r[:90]); continue
         add(lv, p[0], p[1], [tuple(y.strip() for y in x.split('~')) for x in p[2:]], e)
-    for L, need in (('A', 100), ('B', 60), ('C', 40)):          # жетпесе – есеп шаблондарынан қосымша нұсқа (бір шаблонға ең көбі 7)
-        for lim in (4, 5, 6, 7) if L == 'A' else (4, 5, 6):
-            for l, n, r, t0, r0, g in tpl:
-                if l == L and len(rows[L]) < need and sum(x['g'] == g for x in rows[L]) < lim: top, ref = t0, r0; calc(r, g)
+    # формуладан шығатын жаңа типтер (fx.py), сосын ғана екінші нұсқалар: бір типтен ең көбі 2 сұрақ
+    fsrc = os.path.join(os.path.dirname(src), os.path.basename(src).replace('w', 'f', 1)); CD = []
+    if os.path.exists(fsrc):
+        for fi, r in enumerate(l.strip() for l in open(fsrc, encoding='utf8') if l.strip() and l[0] == '%'):
+            try: F = fx.parse(r)
+            except Exception as ex: errs.append(f'fx: {ex}: {r[:90]}'); continue
+            T = fx.make(F, rng, num, exact); rng.shuffle(T)
+            for j, (lv_, g_, kd) in enumerate(T): CD.append([(1 if kd in 'et' else 0) * 10 + j + fi / 100, lv_, g_, F, newg(), 0])
+    refs = {}
+    for rr in (l.strip() for l in open(src, encoding='utf8')):
+        m = re.fullmatch(r'#(\d+)\s*(.*)', rr)
+        if m and m[2]: refs[int(m[1])] = m[2]
+    def use(c, L):
+        nonlocal top, ref
+        for _ in range(8):
+            z = c[2]()
+            if z and not any(x['q'] == z[0] for l in rows.values() for x in l) and len({z[1], *[d for d, _ in z[2]]}) == 4: break
+        else: c[5] = 9; return False
+        top, ref = info['topics'][c[3]['top'] - 1], c[3]['ref'] or refs.get(c[3]['top'], ref); add(L, z[0], z[1], z[2], e=z[3], g=c[4], chk=False); c[5] += 1; c.append(L); return True
+    CD.sort(key=lambda c: c[0]); NEED = (('A', 100), ('B', 60), ('C', 40))
+    for L, rank in (('A', 0), ('C', 0), ('A', 1), ('B', 0), ('B', 1), ('C', 1), ('A', 2)):
+        for c in CD:
+            if len(rows[L]) < dict(NEED)[L] and not c[5] and len(c[1]) > rank and c[1][rank] == L: use(c, L)
+    for L, need in NEED:                                # екінші нұсқа
+        for c in CD:
+            if len(rows[L]) < need and c[5] == 1 and c[-1] == L: use(c, L)
+        for l, n, r, t0, r0, g in tpl:
+            if l == L and len(rows[L]) < need and sum(x['g'] == g for x in rows[L]) < 2: top, ref = t0, r0; calc(r, g)
         rows[L].sort(key=lambda x: info['topics'].index(x['t']))
+    if '-v' in sys.argv: print({L: len(rows[L]) for L in rows}, 'типтер:', len(CD), 'қолданылмаған:', sum(not c[5] for c in CD), '2 рет:', {L: sum(v == 2 for v in Counter(x['g'] for x in rows[L] if x['g']).values()) for L in rows})
     items = []
     for L, need in (('A', 100), ('B', 60), ('C', 40)):
         X = rows[L]

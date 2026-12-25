@@ -39,8 +39,11 @@ for (const w of PWEEKS) {
     if (cl > ml + 1) longest++;
     if (cl > ml + 5 && !/[$\d]/.test(x.o[x.a])) errs.push(x.id + ': дұрыс жауап ең ұзын — ' + x.o[x.a]);
   });
+  const gc = {}; it.forEach(x => { if (x.g) gc[x.g] = (gc[x.g] || 0) + 1; });
+  const mx = Math.max(0, ...Object.values(gc)), two = Object.values(gc).filter(v => v === 2).length;
+  if (mx > 2) errs.push(`бір типтегі есеп ${mx} рет (ең көбі 2)`);
   ['A', 'B', 'C'].forEach(l => { if (cnt[l] !== w.cnt[l]) errs.push(`${l}: ${cnt[l]} != ${w.cnt[l]}`); });
-  console.log(`${errs.length ? '✗' : '✓'} ${w.n}-апта: ${it.length} сұрақ, A/B/C ${cnt.A}/${cnt.B}/${cnt.C}, жауап орны ${pos.join('/')}, дұрысы ұзынырақ: ${longest} (${Math.round(100 * longest / it.length)}%)`);
+  console.log(`${errs.length ? '✗' : '✓'} ${w.n}-апта: ${it.length} сұрақ, A/B/C ${cnt.A}/${cnt.B}/${cnt.C}, жауап орны ${pos.join('/')}, екі рет кездесетін тип: ${two}, дұрысы ұзынырақ: ${longest} (${Math.round(100 * longest / it.length)}%)`);
   errs.slice(0, 20).forEach(e => console.log('   ' + e)); bad += errs.length;
 }
 // қайталану: бір үлгінің (g) сан нұсқалары есепке алынбайды, бірақ дәл сол сұрақ болмауы керек
