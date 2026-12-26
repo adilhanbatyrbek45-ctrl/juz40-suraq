@@ -260,3 +260,16 @@
 .slide.rus .ak .l{background:#5364AF}
 .cap .slide.rus .hcard,.cap .slide.rus .qcard,.cap .slide.rus .akhead{border:1px solid #C9CFE8;border-left:3px solid #5364AF}
 .hpage.rus{--hc:#46559A;--hl:#EEF0FA}
+
+/* Ағылшын тілі — JUZ40 түсі #FF5678 */
+.slide.eng .hcard,.slide.eng .qcard,.slide.eng .akhead{border-left-color:#FF5678}
+.slide.eng .subj{color:#FF5678}
+.slide.eng .subj i{background:#FF5678}
+.slide.eng .tag{background:#FF5678}
+.slide.eng .qn{color:#FF5678}
+.slide.eng .opt b{border-color:#FF5678;color:#17404E}
+.slide.eng .akhead p,.slide.eng .ak .n{color:#A0596A}
+.slide.eng .ak{border-color:#FFC9D4}
+.slide.eng .ak .l{background:#FF5678}
+.cap .slide.eng .hcard,.cap .slide.eng .qcard,.cap .slide.eng .akhead{border:1px solid #FFC9D4;border-left:3px solid #FF5678}
+.hpage.eng{--hc:#D63A5C;--hl:#FFEEF2}

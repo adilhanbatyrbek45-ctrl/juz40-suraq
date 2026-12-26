@@ -126,3 +126,10 @@ JUZ40_PASS='…' python3 tools/crypt.py lock       # ашық .js → .enc (comm
 ```
 
 Ашық `xNN.js` файлдар `.gitignore` арқылы commit-ке кірмейді.
+
+## Ағылшын тілі
+
+* «Ағылшын тілі, 5 айлық жоспар SMART» бойынша **20 апта** (5 ай × 4 апта), әр аптада **кемі 200 сұрақ** — барлығы **4175**
+* Ереже мен тақырып мектеп оқулықтарынан (Excel, Action, Aspect, Laser, Eyes Open, English Plus, Full Blast); әр сұрақтың `s` өрісінде кітабы мен беті
+* `data/eng/nweeks.js` — апталар; `data/eng/nNN.js.enc` — банктер; кілті `QBANK["n1"]`
+* Құрал: `tools/eng/build.py`, тексеру: `node tools/eng/check.js` (сипаттамасы `tools/eng/README.md`)
