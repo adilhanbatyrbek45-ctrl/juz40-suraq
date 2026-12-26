@@ -314,6 +314,7 @@ function bind() {
   $('#prnt').onclick = () => printOut(true, true);
   $('#txtA').onclick = txt;
   $('#pdfH').onclick = downloadHelper;
+  $('#olGo').onclick = onlineTest;
   $('#exSec').value = st.sec || 30;
   $('#exSec').onchange = e => { st.sec = +e.target.value; save(); };
   document.querySelectorAll('#exq button').forEach(b => { b.onclick = () => exportTo(b.dataset.x); });
@@ -557,6 +558,42 @@ function exportTo(k) {
   if (k !== 'forms' && R.items.some(x => /[‹＆]/.test(x.q + x.o.join('')))) warn.push('HTML тегтері ‹p› түрінде жазылды: сервис <p> жазбасын нағыз код деп қабылдап, қате береді.');
   if (sb.tex) warn.push('Формулалар қарапайым мәтінге айналдырылды: x², √5, (x + 1)/2.');
   box.append(ol, row); warn.forEach(w => box.appendChild(el('p', 'exw', w)));
+  $('#exDlg').showModal();
+}
+
+/* ---------- онлайн тест сілтемесі (assets/quiz.js, test.html) ---------- */
+function onlineTest() {
+  if (busy || !sel.length) return;
+  const box = $('#exBody'), sb = SUBJ[meta.subj]; box.innerHTML = '';
+  const its = sel.slice(0, 100);
+  box.append(el('h3', null, `Онлайн тест: ${its.length} сұрақ`), el('p', 'exw', 'Оқушы сілтемені телефоннан ашады, құпиясөз керек емес. Оған тек осы тесттің сұрақтары ашылады.' + (sel.length > 100 ? ' Бір сілтемеге ең көбі 100 сұрақ сыяды, алғашқы 100-і алынды.' : '')));
+  const f = el('form', 'olf');
+  const inp = (lab, type, val, ph) => { const l = el('label', null, lab), i = el('input'); i.type = type; i.value = val; if (ph) i.placeholder = ph; l.appendChild(i); f.appendChild(l); return i; };
+  const title = inp('Тест атауы', 'text', `${sb.name} · ${weeksLabel(meta.weeks, true)}`); title.maxLength = 70;
+  const ph = inp('Сенің WhatsApp нөмірің (нәтиже осында келеді)', 'tel', st.wa || '', '8 707 123 45 67');
+  const min = inp('Уақыт, минут (0 — шектеусіз)', 'number', Math.max(5, Math.ceil(its.length * (sb.tex || meta.subj === 'msav' ? 2 : 1) / 5) * 5)); min.min = 0; min.max = 600;
+  const chk = (lab, on) => { const l = el('label', 'olc'), i = el('input'); i.type = 'checkbox'; i.checked = on; l.append(i, document.createTextNode(lab)); f.appendChild(l); return i; };
+  const sh = chk('Сұрақтар мен жауаптардың орнын араластыру', true), an = chk('Тест біткен соң дұрыс жауаптар мен түсіндірмені көрсету', st.olAns !== false);
+  const er = el('p', 'exw olerr'), go = el('button', 'exb main', 'Сілтеме жасау'); go.type = 'submit'; f.append(er, go); box.appendChild(f);
+  f.onsubmit = async e => {
+    e.preventDefault(); er.textContent = '';
+    const p = Quiz.phone(ph.value); if (ph.value.trim() && (p.length < 10 || p.length > 15)) { er.textContent = 'WhatsApp нөмірі дұрыс емес сияқты. Мысалы: 8 707 123 45 67'; ph.focus(); return; }
+    st.wa = ph.value.trim(); st.olAns = an.checked; save(); go.disabled = true; go.textContent = 'Тексерілуде…';
+    try {
+      const code = await Quiz.encodeTest(new Uint8Array(KEY), its.map(x => x.id), {title: title.value.trim(), phone: p, curator: st.name.trim(), min: Math.max(0, Math.min(600, parseInt(min.value) || 0)), shuffle: sh.checked, answers: an.checked});
+      const t = await Quiz.decodeTest(code), got = await Quiz.loadTest(t);          // оқушы көретін пакет банкпен бірдей ме
+      if (got.some((g, i) => g.q !== its[i].q || g.a !== its[i].a || g.o.join() !== its[i].o.join())) throw new Error('stale');
+      const url = new URL('test.html', location.href.split('#')[0]).href.split('?')[0] + '#' + code;
+      let all = []; try { all = JSON.parse(localStorage.getItem('juz40-tests')) || []; } catch (x) {}
+      all.unshift({title: title.value.trim() || sb.name, url, ts: t.ts, n: its.length}); localStorage.setItem('juz40-tests', JSON.stringify(all.slice(0, 100)));
+      const msg = `📝 ${title.value.trim() || sb.name}\n${its.length} сұрақ${t.min ? `, ${t.min} минут` : ''}. Сілтемені ашып, аты-жөніңді жаз да, баста. Соңында нәтижені маған жібер.\n\n${url}`;
+      f.remove(); const row = el('div', 'exrow'), link = (x, h) => { const a = el('a', 'exb', x); a.href = h; a.target = '_blank'; a.rel = 'noopener'; return a; };
+      const cp = el('button', 'exb main', 'Хабарламаны көшіру'); cp.onclick = async () => { try { await navigator.clipboard.writeText(msg); } catch (x) { const a = el('textarea'); a.value = msg; box.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); } cp.textContent = 'Көшірілді ✓'; };
+      row.append(cp, link('WhatsApp-қа жіберу', Quiz.wa('', msg)), link('Өзім көріп шығу', url));
+      const ta = el('textarea', 'olurl'); ta.readOnly = true; ta.value = url; ta.onclick = () => ta.select();
+      box.append(el('p', 'olok', 'Сілтеме дайын ✓'), ta, row, el('p', 'exw', p ? 'Оқушы тестті бітіріп, «Нәтижені кураторға жіберу» басса, саған WhatsApp-та дайын хабарлама келеді.' : 'Нөмір жазылмаған: оқушы нәтижені кімге жіберетінін өзі таңдайды.'), el('p', 'exw', 'Хабарламаларды «Нәтижелерді жинау» бетіне қойсаң, топтың кестесі мен ең қиын сұрақтар шығады.'));
+    } catch (x) { console.error(x); go.disabled = false; go.textContent = 'Сілтеме жасау'; er.textContent = x.message === 'stale' || x.message === 'gone' ? 'Бұл аптаның тест пакеті әлі жаңармаған. Бірнеше минуттан соң қайта көр.' : 'Сілтеме жасалмады. Интернетті тексеріп, қайта көр.'; }
+  };
   $('#exDlg').showModal();
 }
 
