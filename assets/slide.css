@@ -273,3 +273,15 @@
 .slide.eng .ak .l{background:#FF5678}
 .cap .slide.eng .hcard,.cap .slide.eng .qcard,.cap .slide.eng .akhead{border:1px solid #FFC9D4;border-left:3px solid #FF5678}
 .hpage.eng{--hc:#D63A5C;--hl:#FFEEF2}
+/* Русская литература */
+.slide.lit .hcard,.slide.lit .qcard,.slide.lit .akhead{border-left-color:#007069}
+.slide.lit .subj{color:#007069}
+.slide.lit .subj i{background:#007069}
+.slide.lit .tag{background:#007069}
+.slide.lit .qn{color:#007069}
+.slide.lit .opt b{border-color:#007069;color:#17404E}
+.slide.lit .akhead p,.slide.lit .ak .n{color:#3F726E}
+.slide.lit .ak{border-color:#BFE0DD}
+.slide.lit .ak .l{background:#007069}
+.cap .slide.lit .hcard,.cap .slide.lit .qcard,.cap .slide.lit .akhead{border:1px solid #BFE0DD;border-left:3px solid #007069}
+.hpage.lit{--hc:#00625C;--hl:#E6F3F2}

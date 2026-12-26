@@ -148,3 +148,5 @@ body.t-phys{--t:#742F85;--t2:#863E98;--bg:#FBF6FC;--line:#E0C8E6;--mut:#7B5585}
 body.t-rus{--t:#46559A;--t2:#5364AF;--bg:#F7F8FD;--line:#C9CFE8;--mut:#5F6A9A}
 .sc-card.c-eng i{background:#FFEEF2;color:#FF5678}.sc-card.c-eng{border-top:4px solid #FF5678}
 body.t-eng{--t:#D63A5C;--t2:#FF5678;--bg:#FFF8FA;--line:#FFC9D4;--mut:#A0596A}
+.sc-card.c-lit i{background:#E6F3F2;color:#007069}.sc-card.c-lit{border-top:4px solid #007069}
+body.t-lit{--t:#00625C;--t2:#007069;--bg:#F1F9F8;--line:#BFE0DD;--mut:#3F726E}

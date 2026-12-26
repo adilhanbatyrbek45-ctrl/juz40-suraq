@@ -133,3 +133,10 @@ JUZ40_PASS='…' python3 tools/crypt.py lock       # ашық .js → .enc (comm
 * Ереже мен тақырып мектеп оқулықтарынан (Excel, Action, Aspect, Laser, Eyes Open, English Plus, Full Blast); әр сұрақтың `s` өрісінде кітабы мен беті
 * `data/eng/nweeks.js` — апталар; `data/eng/nNN.js.enc` — банктер; кілті `QBANK["n1"]`
 * Құрал: `tools/eng/build.py`, тексеру: `node tools/eng/check.js` (сипаттамасы `tools/eng/README.md`)
+
+## Русская литература
+
+* «Орыс әдебиеті, 5 ай оқу жоспары» бойынша **20 апта** (5 ай × 4 апта), әр аптада **кемі 200 сұрақ**; дайын емес апталар `soon` → «жақында»
+* `data/lit/tweeks.js` — апталар; `data/lit/tNN.js.enc` — банктер, кілті `QBANK["t1"]`; әр қате жауапқа «Кураторға көмекші» (`n`), оқулық беті (`s`)
+* Дереккөз: қазақ сыныптарына арналған «Русский язык и литература» оқулықтары (5–11); нұсқаулық — `tools/lit/README.md`
+* Түсі #007069
