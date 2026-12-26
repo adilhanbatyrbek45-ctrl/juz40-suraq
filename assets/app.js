@@ -554,6 +554,7 @@ function exportTo(k) {
     row.append(link(E.link[0], E.link[1]), again);
     warn.push(E.note);
   }
+  if (k !== 'forms' && R.items.some(x => /[‹＆]/.test(x.q + x.o.join('')))) warn.push('HTML тегтері ‹p› түрінде жазылды: сервис <p> жазбасын нағыз код деп қабылдап, қате береді.');
   if (sb.tex) warn.push('Формулалар қарапайым мәтінге айналдырылды: x², √5, (x + 1)/2.');
   box.append(ol, row); warn.forEach(w => box.appendChild(el('p', 'exw', w)));
   $('#exDlg').showModal();

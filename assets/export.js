@@ -111,6 +111,8 @@ function tex2txt(src) {
 /* "мәтін $формула$ мәтін" */
 const mixed = s => String(s).split('$').map((x, i) => i % 2 ? tex2txt(x) : x.replace(/([\p{L}])\^([23])/gu, (_, a, b) => a + SUP[b])).join('').replace(/[ \u00A0]+/g, ' ').trim();
 
+/* Kahoot / Wayground <тег> мен &nbsp; сияқты жазбаны HTML деп түсінеді (қате береді не жасырып қояды) → ұқсас таңбалар: ‹p›, ＆nbsp; */
+const noHtml = s => s.replace(/<(\/?[a-zA-Z!?][^<>]*)>/g, '‹$1›').replace(/<(?=[a-zA-Z\/!?])/g, '< ').replace(/&(?=#?\w+;)/g, '＆');
 /* ---------- бір сұрақты сервиске лайықтау ---------- */
 function conv(it, c, to) {
   const q0 = c.tex ? mixed(it.q) : it.q.trim(), o = it.o.map(x => c.tex ? (c.mixed ? mixed(x) : tex2txt(x)) : String(x).trim());
@@ -133,7 +135,8 @@ function conv(it, c, to) {
     if (to === 'kahoot') { if (/\n/.test(it.code.trim())) throw new Error('code'); r.q += ' ' + it.code.trim(); }
     else r.q += '\n' + it.code.replace(/^ +/gm, m => '\u00A0'.repeat(m.length));
   }
-  if (to === 'kahoot' && (r.q.length > 120 || o.some(x => x.length > 75))) throw new Error('length');
+  r.q = noHtml(r.q); r.o = r.o.map(noHtml); r.ex = noHtml(r.ex);
+  if (to === 'kahoot' && (r.q.length > 120 || r.o.some(x => x.length > 75))) throw new Error('length');
   return r;
 }
 /* sel — таңдалған сұрақтар; pool(it) — орнына қоюға болатын сұрақтар (сол апта, сол деңгей) */
@@ -230,5 +233,5 @@ function createTest() {
 }
 `;
 }
-return {tex2txt, mixed, conv, prepare, kahoot, wayground, forms};
+return {noHtml, tex2txt, mixed, conv, prepare, kahoot, wayground, forms};
 })();
