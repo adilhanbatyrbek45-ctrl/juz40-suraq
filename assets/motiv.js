@@ -1,7 +1,7 @@
 /* JUZ40 · мотивация слайдтары (24 шаблон, пән түсімен). Әр жүктеудің ең соңында біреуі шығады. */
 (() => {
 const COLORS = {'': '#17404E', hist: '#AE2A00', math: '#1B36B0', bio: '#008240', chem: '#007EFF', ms: '#19A9B9',
-  geom: '#00998A', geo: '#00427B', wh: '#F07336', adeb: '#BB8E52', kaz: '#B64863', law: '#007069', phys: '#863E98'};
+  geom: '#00998A', geo: '#00427B', wh: '#F07336', adeb: '#BB8E52', kaz: '#B64863', law: '#007069', phys: '#863E98', rus: '#5364AF'};
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const mix = (a, b, t) => { const x = hex(a), y = hex(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
 const lg = new Image(); lg.src = 'assets/logo.png';

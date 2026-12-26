@@ -247,3 +247,16 @@
 .slide.phys .opt .tex{display:inline-block;padding:4px 0}
 .slide.phys[data-fit="2"] .opts .opt,.slide.phys[data-fit="3"] .opts .opt{min-height:48px;margin:2px 0}
 .slide.phys .opt .katex{font-size:1.3em}
+
+/* Орыс тілі — Figma шаблоны #5364AF */
+.slide.rus .hcard,.slide.rus .qcard,.slide.rus .akhead{border-left-color:#5364AF}
+.slide.rus .subj{color:#5364AF}
+.slide.rus .subj i{background:#5364AF}
+.slide.rus .tag{background:#5364AF}
+.slide.rus .qn{color:#5364AF}
+.slide.rus .opt b{border-color:#5364AF;color:#17404E}
+.slide.rus .akhead p,.slide.rus .ak .n{color:#5F6A9A}
+.slide.rus .ak{border-color:#C9CFE8}
+.slide.rus .ak .l{background:#5364AF}
+.cap .slide.rus .hcard,.cap .slide.rus .qcard,.cap .slide.rus .akhead{border:1px solid #C9CFE8;border-left:3px solid #5364AF}
+.hpage.rus{--hc:#46559A;--hl:#EEF0FA}
