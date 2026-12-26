@@ -314,6 +314,10 @@ function bind() {
   $('#prnt').onclick = () => printOut(true, true);
   $('#txtA').onclick = txt;
   $('#pdfH').onclick = downloadHelper;
+  $('#exSec').value = st.sec || 30;
+  $('#exSec').onchange = e => { st.sec = +e.target.value; save(); };
+  document.querySelectorAll('#exq button').forEach(b => { b.onclick = () => exportTo(b.dataset.x); });
+  $('#exDlg').onclick = e => { if (e.target.id === 'exDlg' || e.target.closest('.exX')) $('#exDlg').close(); };
 }
 function clamp(k, v) { return Math.max(0, Math.min(avail(k[1]), parseInt(v) || 0)); }
 function relabel() {
@@ -502,6 +506,57 @@ function txt() {
   const b = new Blob([lines.join('\r\n')], {type: 'text/plain;charset=utf-8'});
   const a = document.createElement('a'); a.href = URL.createObjectURL(b);
   a.download = fileTag() + '_жауаптар.txt'; a.click();
+}
+
+/* ---------- Google Forms / Kahoot / Quizizz экспорты (assets/export.js) ---------- */
+const EXP = {
+  forms: {name: 'Google Forms', max: 150},
+  kahoot: {name: 'Kahoot', max: 200, link: ['Kahoot ашу', 'https://create.kahoot.it/creator'],
+    steps: ['Файл компьютеріңе жүктелді («Загрузки» қалтасы).', 'Kahoot-та: <b>Create → Kahoot</b> (бос жоба), сол жақта <b>Add question → Import spreadsheet</b> (немесе Add → Import).', 'Жүктелген .xlsx файлды сал да, <b>Upload → Add questions</b> бас.', 'Атын жазып, <b>Save</b> бас.'],
+    note: 'Kahoot-та сұрақ 120, жауап 75 таңбадан аспайды және сурет өтпейді.'},
+  wayground: {name: 'Quizizz (Wayground)', max: 200, link: ['Wayground ашу', 'https://wayground.com/admin'],
+    steps: ['Файл компьютеріңе жүктелді («Загрузки» қалтасы).', '<b>Create → Assessment</b>, төменірек <b>Import existing files → Spreadsheet</b> таңда.', 'Жүктелген .xlsx файлды сал.', 'Сұрақтарды қарап шығып, <b>Publish</b> бас.'],
+    note: 'Суреті немесе кестесі бар сұрақтар файлмен өтпейді. Түсіндірмелер «Answer explanation» бағанында.'}
+};
+function saveBlob(b, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+function exportTo(k) {
+  if (busy || !sel.length || !window.JExport) return;
+  const E = EXP[k], sb = SUBJ[meta.subj];
+  const pool = it => bank(it.w, meta.subj).items.filter(x => x.l === it.l && (!meta.tps || x.tn === it.tn)).map(x => Object.assign({w: it.w}, x));
+  const R = JExport.prepare(sel, pool, {tex: sb.tex, mixed: sb.mixed}, k, E.max);
+  const box = $('#exBody'); box.innerHTML = '';
+  box.appendChild(el('h3', null, `${E.name}: ${R.items.length} сұрақ`));
+  if (!R.items.length) { box.appendChild(el('p', 'exw', 'Таңдалған сұрақтардың ешқайсысы бұл сервиске сәйкес келмеді.')); $('#exDlg').showModal(); return; }
+  const warn = [];
+  if (R.swapped.length) warn.push(`${R.swapped.length} сұрақ бұл сервиске сыймайды (ұзын, суретті не матрицалы), сондықтан сол апта мен деңгейдің басқа сұрағына ауыстырылды: №${R.swapped.slice(0, 25).join(', ')}${R.swapped.length > 25 ? '…' : ''}. PDF пен жауаптар файлынан айырмасы — осы сұрақтар.`);
+  if (R.dropped.length) warn.push(`${R.dropped.length} сұраққа орын болмады, олар кірмеді: №${R.dropped.join(', ')}.`);
+  if (R.cut) warn.push(`Бір тестке ең көбі ${E.max} сұрақ сыяды, соңғы ${R.cut} сұрақ кірмеді.`);
+  const ol = el('ol'), row = el('div', 'exrow');
+  const link = (t, h) => { const a = el('a', 'exb', t); a.href = h; a.target = '_blank'; a.rel = 'noopener'; return a; };
+  if (k === 'forms') {
+    const title = `${sb.name} · ${weeksLabel(meta.weeks, true)}${st.name.trim() ? ' · ' + st.name.trim() : ''}`;
+    const code = JExport.forms(R.items, title, `JUZ40 · ${R.items.length} сұрақ · Нұсқа №${meta.seed}`);
+    ['<b>«Кодты көшіру»</b> батырмасын бас.', '<b>script.new</b> бетін аш (Google аккаунтыңмен). Ондағы бар мәтінді өшіріп, кодты қой: <b>Ctrl+A → Ctrl+V</b>.', 'Сақта (<b>Ctrl+S</b>), сосын жоғарыдағы <b>▶ Run (Выполнить)</b> бас.', 'Бірінші рет рұқсат сұрайды: аккаунтыңды таңда. «Google hasn’t verified this app» шықса — <b>Advanced (Дополнительные) → Go to…</b>. Бұл — өз аккаунтыңдағы өз скриптің.', 'Төменгі журналда <b>оқушыларға сілтеме</b> мен өңдеу сілтемесі шығады.'].forEach(x => { const li = el('li'); li.innerHTML = x; ol.appendChild(li); });
+    const cp = el('button', 'exb main', '1. Кодты көшіру');
+    cp.onclick = async () => {
+      try { await navigator.clipboard.writeText(code); } catch (e) { const t = el('textarea'); t.value = code; box.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+      cp.textContent = 'Көшірілді ✓';
+    };
+    const dl = el('button', 'exb', 'Файл етіп алу'); dl.onclick = () => saveBlob(new Blob([code], {type: 'text/plain;charset=utf-8'}), fileTag() + '_GoogleForms.txt');
+    row.append(cp, link('2. script.new ашу', 'https://script.new'), dl);
+    warn.push('Оқушы тапсырған соң балын, қате жауапқа түсіндірмені көреді; нәтижелер формадағы «Ответы / Responses» бөлімінде.');
+  } else {
+    const sec = st.sec || 30, b = k === 'kahoot' ? JExport.kahoot(R.items, sec) : JExport.wayground(R.items, sec);
+    const name = `${fileTag()}_${k === 'kahoot' ? 'Kahoot' : 'Quizizz'}.xlsx`;
+    saveBlob(b, name);
+    E.steps.forEach(x => { const li = el('li'); li.innerHTML = x; ol.appendChild(li); });
+    const again = el('button', 'exb', 'Файлды қайта жүктеу'); again.onclick = () => saveBlob(b, name);
+    row.append(link(E.link[0], E.link[1]), again);
+    warn.push(E.note);
+  }
+  if (sb.tex) warn.push('Формулалар қарапайым мәтінге айналдырылды: x², √5, (x + 1)/2.');
+  box.append(ol, row); warn.forEach(w => box.appendChild(el('p', 'exw', w)));
+  $('#exDlg').showModal();
 }
 
 /* ---------- Кураторға көмекші: A4 pages with explanations ---------- */

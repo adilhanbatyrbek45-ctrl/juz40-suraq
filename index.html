@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="assets/lib/katex/katex.min.css">
 <link rel="stylesheet" href="assets/slide.css?v=20261227a">
-<link rel="stylesheet" href="assets/style.css?v=20261227p">
+<link rel="stylesheet" href="assets/style.css?v=20261227x">
 </head>
 <body>
 <div id="gate" hidden><form id="gform" autocomplete="off"><img class="pz" src="assets/pazl.svg" alt=""><h2>Сұрақ конструкторы</h2><p>Кіру үшін құпиясөзді енгізіңіз</p>
@@ -67,6 +67,9 @@
         <button id="pdfA">⬇ PDF жүктеу: тек жауаптар</button>
         <button id="txtA">⬇ Жауаптар файлы (.txt)</button>
         <button id="pdfH" class="helper">📘 Кураторға көмекші (PDF): түсіндірмелер</button>
+        <div id="exq" class="exq"><b>Онлайн тестке шығару</b>
+          <div><button data-x="forms">Google Forms</button><button data-x="kahoot">Kahoot</button><button data-x="wayground">Quizizz</button></div>
+          <label>Kahoot, Quizizz: бір сұраққа уақыт <select id="exSec"><option value="20">20 с</option><option value="30">30 с</option><option value="60">1 мин</option><option value="90">1,5 мин</option><option value="120">2 мин</option></select></label></div>
         <div id="prog" class="prog" hidden><div><i></i></div><span></span></div>
         <button id="prnt" class="ghost">🖨 Браузер арқылы басып шығару</button>
         <p class="hint">PDF/PowerPoint файл тікелей жүктеледі (телефоннан да). PowerPoint-те әр сұрақ слайдының «Заметки» бөлігінде дұрыс жауап жазылады. Өте көп сұрақ болса (300+), «Браузер арқылы басып шығару» жылдамырақ: Принтер → «Сохранить как PDF», Поля — «Нет».</p>
@@ -97,10 +100,12 @@
 <script src="data/rus/rweeks.js?v=20261227b"></script>
 <script src="data/eng/nweeks.js?v=20261227a"></script>
 <script src="data/lit/tweeks.js?v=1798316828"></script>
+<dialog id="exDlg"><button class="exX" type="button" aria-label="Жабу">✕</button><div id="exBody"></div></dialog>
 <script src="assets/lib/katex/katex.min.js"></script>
 <script src="assets/lib/html2canvas.min.js"></script>
 <script src="assets/lib/jspdf.umd.min.js"></script>
 <script src="assets/motiv.js?v=20261227a"></script>
-<script src="assets/app.js?v=20261227a"></script>
+<script src="assets/export.js?v=20261227x"></script>
+<script src="assets/app.js?v=20261227x"></script>
 </body>
 </html>
