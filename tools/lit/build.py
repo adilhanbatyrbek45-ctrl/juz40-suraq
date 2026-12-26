@@ -6,6 +6,7 @@
   N слово = пояснение ; слово = пояснение             қате нұсқалардың түсіндірме сөздігі (апта бойы)
   A Сұрақ | дұрыс | қате~түсіндірме | қате | қате # неге      қолмен жазылған сұрақ (A, B, C)
       түсіндірме реті: өзінікі → сөздік (N) → «# неге»
+  G A ответ = вопрос | ответ = вопрос && екінші сұрақ | +қосымша қате~түсіндірме     біртекті топ: әр жауапқа сұрақ, қателері — сол топтан
   M A Тақырыпша | a = 1 | b = 2 | …                 сәйкестік жиыны (≥4 жұп), әр жиыннан 1 сұрақ (M2 — 2 сұрақ)
   S C Верные утверждения о … | +шын | +шын | -жалған~неге | …      дұрыс тұжырымдар (≥4 тұжырым, дәл екеуі не үшеуі дұрыс)
   O C Порядок … | бірінші | екінші | үшінші | төртінші            оқиғалар реті
@@ -56,6 +57,24 @@ for ln, L in enumerate(open(sys.argv[2], encoding='utf8'), 1):
         for x in P[2:]:
             a, _, b = x.partition('~'); a = a.strip(); W.append((a, b.strip() or D.get(a) or (why[0].upper() + why[1:] if why else '')))
         add(k, P[0], P[1], W, why[0].upper() + why[1:] if why else None)
+    elif k == 'G':
+        lv, r = r.split(' ', 1); P = [x.strip() for x in r.split('|')]; F, X = [], []
+        for x in P:
+            if x[0] == '+': a, _, b = x[1:].partition('~'); X.append((a.strip(), b.strip() or D.get(a.strip(), '')))
+            else:
+                if ' = ' not in x: errs.append(f'{ln}: = жоқ — {x[:40]}'); continue
+                a, b = x.split(' = ', 1); F.append((a.strip(), [y.strip() for y in b.split('&&')]))
+        pool = [(a, D.get(a) or b[0]) for a, b in F] + X; use = Counter()
+        if len(pool) < 4 or len({a for a, _ in pool}) != len(pool): errs.append(f'{ln}: топ аз не қайталанады — {F[0][0]}'); continue
+        for a, qq in F:
+            for q in qq:
+                c = [w for w in pool if w[0] != a and w[0].lower() not in q.lower()]; rng.shuffle(c); c.sort(key=lambda w: use[w[0]])
+                L_ = [w for w in c if len(w[0]) >= len(a)]
+                if len(c) < 3 or not L_: errs.append(f'{ln}: ұзынырақ қате керек ({len(a)}) — {a}'); continue
+                w = c[:3]
+                if not any(x in L_ for x in w): w = [L_[0]] + w[:2]
+                for x in w: use[x[0]] += 1
+                add(lv, q, a, w)
     elif k in ('M', 'M2'):
         lv, r = r.split(' ', 1); P = [x.strip() for x in r.split('|')]; pairs = [tuple(y.strip() for y in x.split(' = ', 1)) for x in P[1:]]; gi += 1
         if len(pairs) < 4: errs.append(f'{ln}: жұп аз'); continue
