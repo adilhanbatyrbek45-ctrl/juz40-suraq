@@ -14,7 +14,12 @@ const ub64u = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/'))
 const u32 = n => [n >>> 24, n >>> 16 & 255, n >>> 8 & 255, n & 255];
 const hex = u => [...u].map(x => x.toString(16).padStart(2, '0')).join('');
 
-/* ---- тест сілтемесі: 1, белгілер, минут u16, уақыт u32, пән әрпі, саны, (апта, деңгей<<14|нөмір, кілт 9)…, мәтін ---- */
+/* ---- топ тізімі: сілтеме қысқа болуы үшін әр әріп 1 байт ---- */
+const AL = (c => c + c.toLowerCase())('АӘБВГҒДЕЁЖЗИЙКҚЛМНҢОӨПРСТУҰҮФХҺЦЧШЩЪЫІЬЭЮЯABCDEFGHIJKLMNOPQRSTUVWXYZ') + " \n-'’.0123456789()";
+const packNames = a => Uint8Array.from([...a.join('\n')].flatMap(c => { const i = AL.indexOf(c), v = c.charCodeAt(0); return i >= 0 ? [i] : [255, v >> 8, v & 255]; }));
+const unpackNames = b => { let s = ''; for (let i = 0; i < b.length; i++) s += b[i] === 255 ? String.fromCharCode(b[++i] << 8 | b[++i]) : AL[b[i]] || ''; return s.split('\n').filter(Boolean); };
+const parseNames = s => { const seen = new Set(); return String(s).split(/[\n;]+/).map(x => x.replace(/^[\s\d.)№•*–-]+/, '').replace(/\s+/g, ' ').trim().slice(0, 40)).filter(x => { const k = x.toLowerCase(); return x.length > 1 && !seen.has(k) && seen.add(k); }).slice(0, 100); };
+/* ---- тест сілтемесі: 1, белгілер, минут u16, уақыт u32, пән әрпі, саны, (апта, деңгей<<14|нөмір, кілт 9)…, мәтін (атауы, нөмір, куратор, кесте), [0, топ тізімі] ---- */
 async function encodeTest(master, ids, o) {
   const L = ids[0][0], parts = [];
   for (const id of ids) {
@@ -23,15 +28,15 @@ async function encodeTest(master, ids, o) {
     parts.push(Uint8Array.from([+m[2], n >> 8, n & 255]), (await hmac(master, te.encode('q:' + id))).slice(0, 9));
   }
   const head = Uint8Array.from([1, (o.shuffle ? 1 : 0) | (o.answers ? 2 : 0), o.min >> 8, o.min & 255, ...u32(o.ts || Math.floor(Date.now() / 1000)), L.charCodeAt(0), ids.length]);
-  return b64u(cat(head, ...parts, te.encode([o.title, o.phone, o.curator].map(x => String(x || '').replace(/\n/g, ' ')).join('\n'))));
+  return b64u(cat(head, ...parts, te.encode([o.title, o.phone, o.curator, o.sheet].map(x => String(x || '').replace(/[\n\0]/g, ' ')).join('\n')), ...(o.names && o.names.length ? [Uint8Array.of(0), packNames(o.names)] : [])));
 }
 async function decodeTest(code) {
   const b = ub64u(code); if (b[0] !== 1 || b.length < 22) throw new Error('code');
   const dv = new DataView(b.buffer), n = b[9], q = []; let p = 10;
   for (let i = 0; i < n; i++, p += 12) { const v = dv.getUint16(p + 1), l = 'ABC'[v >> 14]; q.push({w: b[p], l, v, id: `${String.fromCharCode(b[8])}${String(b[p]).padStart(2, '0')}-${l}-${String(v & 16383).padStart(3, '0')}`, k: b.slice(p + 3, p + 12)}); }
-  const [title, phone, curator] = td.decode(b.slice(p)).split('\n');
+  const z = b.indexOf(0, p), [title, phone, curator, sheet] = td.decode(b.slice(p, z < 0 ? b.length : z)).split('\n'), names = z < 0 ? [] : unpackNames(b.slice(z + 1));
   const letter = String.fromCharCode(b[8]); if (!S[letter] || !q.length) throw new Error('code');
-  return {shuffle: !!(b[1] & 1), answers: !!(b[1] & 2), min: dv.getUint16(2), ts: dv.getUint32(4), letter, subject: S[letter][0], color: S[letter][1], tex: S[letter][3] || '', q, title: title || '', phone: (phone || '').replace(/\D/g, ''), curator: curator || '',
+  return {shuffle: !!(b[1] & 1), answers: !!(b[1] & 2), min: dv.getUint16(2), ts: dv.getUint32(4), letter, subject: S[letter][0], color: S[letter][1], tex: S[letter][3] || '', q, title: title || '', phone: (phone || '').replace(/\D/g, ''), curator: curator || '', sheet: /^[\w-]{20,120}$/.test(sheet || '') ? sheet : '', names,
     tid: hex((await sha(b)).slice(0, 5)), rk: await sha(cat(b, te.encode('result')))};
 }
 /* ---- сұрақтарды жүктеу: пакет үлкен болса, тек керек бөліктері (Range) ---- */
@@ -71,6 +76,12 @@ async function decodeResult(code, tests) {        // tests: Map tid → decodeTe
   return {tid, n, attempt: b[6], sec: dv.getUint16(7), ts: dv.getUint32(9), ok, score: ok.filter(Boolean).length, name: td.decode(b.slice(13 + nb, -5)),
     valid: t ? hex((await hmac(t.rk, body)).slice(0, 5)) === hex(b.slice(-5)) : null};
 }
+/* ---- Google кесте (куратордың Apps Script веб-қолданбасы) ---- */
+const sheetId = u => (/\/s\/([\w-]{20,120})\/exec/.exec(u) || [])[1] || '';
+async function callSheet(id, data) {
+  const r = await fetch(`https://script.google.com/macros/s/${id}/exec`, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify(data)});
+  return r.json();
+}
 /* ---- көрсету ---- */
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const MAC = {'\\tg': '\\operatorname{tg}', '\\ctg': '\\operatorname{ctg}', '\\arctg': '\\operatorname{arctg}', '\\arcctg': '\\operatorname{arcctg}', '\\lg': '\\operatorname{lg}'};
@@ -95,5 +106,5 @@ const option = (it, i, t) => text(el('span', 'ot' + (it.code ? ' mono' : '')), i
 const phone = s => { let d = String(s || '').replace(/\D/g, ''); if (d.length === 11 && d[0] === '8') d = '7' + d.slice(1); if (d.length === 10 && d[0] === '7') d = '7' + d; return d; };
 const wa = (p, msg) => `https://wa.me/${p}?text=${encodeURIComponent(msg)}`;
 const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-return {S, encodeTest, decodeTest, loadTest, encodeResult, decodeResult, el, text, question, option, phone, wa, mmss, hex, b64u, ub64u};
+return {parseNames, sheetId, callSheet, S, encodeTest, decodeTest, loadTest, encodeResult, decodeResult, el, text, question, option, phone, wa, mmss, hex, b64u, ub64u};
 })();

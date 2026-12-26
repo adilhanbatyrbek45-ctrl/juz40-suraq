@@ -7,9 +7,9 @@
 <title>JUZ40 · Тест нәтижелері</title>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/lib/katex/katex.min.css">
-<link rel="stylesheet" href="assets/test.css?v=1">
+<link rel="stylesheet" href="assets/test.css?v=2">
 <style>
-main{max-width:960px}textarea{width:100%;font:inherit;font-size:15px;padding:12px;border:1.5px solid #9FB1B7;border-radius:12px;min-height:130px;resize:vertical;color:inherit}
+main{max-width:960px}#sheet{scroll-margin-top:72px}summary{font-weight:600;cursor:pointer;color:var(--c);padding:6px 0}.stp{padding-left:22px;font-size:16px}.stp li{margin-bottom:8px}.stp a{color:var(--c)}textarea{width:100%;font:inherit;font-size:15px;padding:12px;border:1.5px solid #9FB1B7;border-radius:12px;min-height:130px;resize:vertical;color:inherit}
 .g{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}.res{width:100%;font-size:16px}.res th{text-align:left;font-size:14px;color:var(--mut);padding:8px 10px;border-bottom:2px solid var(--line)}.res td{border:0;border-bottom:1px solid var(--line);padding:10px;font-variant-numeric:tabular-nums}.res td:nth-child(2){font-weight:600;min-width:150px}
 .bad{color:var(--no);font-size:14px;font-weight:600}.hq{display:flex;gap:14px;margin-bottom:10px}.hq>b{flex:0 0 64px;color:var(--no);font-size:20px;line-height:1.2}.hq>b small{display:block;font-size:13px;color:var(--mut)}.hq .qt{font-size:17px}.tl{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.tl:last-child{border:0}.tl div{min-width:0}.tl small{display:block;color:var(--mut)}.tl button{flex:none;min-height:44px;padding:8px 14px;font-size:15px}
 </style>
@@ -17,36 +17,43 @@ main{max-width:960px}textarea{width:100%;font:inherit;font-size:15px;padding:12p
 <body>
 <header class="bar"><a href="index.html"><img src="assets/pazl.svg" alt="Басты бет" style="display:block"></a><b>Тест нәтижелері</b></header>
 <main>
-  <h1>Нәтижелерді жинау</h1>
-  <p class="mut">Оқушылардан келген WhatsApp хабарламаларын осында қой: біреуін де, бүкіл топ чатын да болады. Бет кодтарды өзі тауып алады.</p>
+  <h1>Тест нәтижелері</h1>
+  <div class="card" id="sheet"></div>
+  <div id="out"></div>
+  <h2>WhatsApp хабарламаларын қосу</h2>
+  <p class="mut">Кестесіз келген нәтижелер үшін: хабарламаларды осында қой, біреуін де, бүкіл топ чатын да болады. Бет кодтарды өзі тауып алады.</p>
   <div class="card"><label for="in">Хабарламалар</label><textarea id="in" placeholder="JZ1.… коды бар хабарламаларды қой"></textarea>
     <div class="g"><button class="main" id="go">Кестеге қосу</button><button id="clr">Кестені тазалау</button></div><p class="err" id="er" role="status"></p></div>
-  <div id="out"></div>
   <h2>Менің тесттерім</h2><div class="card" id="mine"></div>
 </main>
 <script src="assets/lib/katex/katex.min.js"></script>
-<script src="assets/quiz.js?v=1"></script>
+<script src="assets/quiz.js?v=2"></script>
+<script src="assets/sheet.js?v=2"></script>
 <script>
 (async () => {
 const {el} = Quiz, $ = s => document.querySelector(s), get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }, set = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 const mine = get('juz40-tests', []), T = new Map();
 const add = async url => { const t = await Quiz.decodeTest(url.split('#')[1]); T.set(t.tid, t); return t; };
-for (const m of mine) try { m.tid = (await add(m.url)).tid; } catch (e) {}
+const known = async () => { for (const m of get('juz40-tests', [])) if (!mine.some(x => x.url === m.url)) mine.push(m); mine.sort((a, b) => b.ts - a.ts); for (const m of mine) if (!m.tid || !T.has(m.tid)) try { m.tid = (await add(m.url)).tid; } catch (e) {} };
+await known();
 let codes = get('juz40-results', []);
 const copy = async (b, t) => { try { await navigator.clipboard.writeText(t); } catch (e) { const a = el('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); } const o = b.textContent; b.textContent = 'Көшірілді ✓'; setTimeout(() => { b.textContent = o; }, 1800); };
 const date = s => new Date(s * 1000).toLocaleString('ru-RU', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'});
 async function draw() {
+  await known(); list();
   const R = []; for (const c of codes) try { R.push(await Quiz.decodeResult(c, T)); } catch (e) {}
   const O = $('#out'); O.innerHTML = ''; const by = new Map(); R.forEach(r => { if (!by.has(r.tid)) by.set(r.tid, []); by.get(r.tid).push(r); });
   for (const [tid, a] of by) {
-    const t = T.get(tid); a.sort((x, y) => y.score - x.score || x.sec - y.sec);
-    const real = a.filter(r => r.valid !== false), best = new Map(); real.forEach(r => { const k = r.name.toLowerCase(), b = best.get(k); if (!b || r.attempt < b.attempt) best.set(k, r); }); const F = [...best.values()];
+    const t = T.get(tid); const cnt = {}; a.sort((x, y) => x.ts - y.ts).forEach(r => { const k = r.name.toLowerCase(); r.attempt = cnt[k] = (cnt[k] || 0) + 1; }); a.sort((x, y) => y.score - x.score || x.sec - y.sec);
+    const real = a.filter(r => r.valid !== false), best = new Map(); real.forEach(r => { const k = r.name.toLowerCase(), b = best.get(k); if (!b || r.ts < b.ts) best.set(k, r); }); const F = [...best.values()];
     O.append(el('h2', null, t ? t.title || t.subject : 'Белгісіз тест (' + tid + ')'));
-    O.append(el('p', 'mut', `${best.size} оқушы` + (F.length ? ` · бірінші талпыныстың орташасы ${(F.reduce((s, r) => s + r.score, 0) / F.length).toFixed(1).replace('.', ',')} / ${a[0].n}` : '')));
+    const miss0 = t && t.names.length ? t.names.filter(n => !best.has(n.toLowerCase())) : [];
+    O.append(el('p', 'mut', (t && t.names.length ? `Тізімнен ${t.names.length - miss0.length} / ${t.names.length} оқушы тапсырды` + (best.size > t.names.length - miss0.length ? `, тізімде жоқ: ${best.size - t.names.length + miss0.length}` : '') : `${best.size} оқушы тапсырды`) + (F.length ? ` · бірінші талпыныстың орташасы ${(F.reduce((s, r) => s + r.score, 0) / F.length).toFixed(1).replace('.', ',')} / ${a[0].n}` : '')));
     const c = el('div', 'card'), w = el('div', 'tw'), tb = el('table', 'res'), h = el('tr'); ['№', 'Оқушы', 'Балл', '%', 'Уақыт', 'Талпыныс', 'Тапсырды'].forEach(x => h.appendChild(el('th', null, x))); tb.appendChild(h);
     a.forEach((r, i) => { const tr = el('tr'); [i + 1, r.name, `${r.score} / ${r.n}`, Math.round(r.score / r.n * 100), Quiz.mmss(r.sec), r.attempt, date(r.ts)].forEach(x => tr.appendChild(el('td', null, x))); if (r.valid === false) tr.children[1].appendChild(el('div', 'bad', 'код өзгертілген')); tb.appendChild(tr); });
     w.appendChild(tb); const g = el('div', 'g'), b = el('button', null, 'Кестені көшіру (Google Sheets, Excel)');
     b.onclick = () => copy(b, [['№', 'Оқушы', 'Балл', 'Барлығы', '%', 'Уақыт', 'Талпыныс', 'Тапсырды'], ...a.map((r, i) => [i + 1, r.name.replace(/^[=+@-]/, "'$&"), r.score, r.n, Math.round(r.score / r.n * 100), Quiz.mmss(r.sec), r.attempt, date(r.ts)])].map(x => x.join('\t')).join('\n')); g.appendChild(b); c.append(w, g); O.appendChild(c);
+    if (miss0.length) { const d = el('div', 'card'); d.style.marginTop = '12px'; d.append(el('b', null, `Әлі тапсырмағандар: ${miss0.length}`), el('p', null, miss0.join(', '))); const cb = el('button', null, 'Тізімді көшіру'); cb.onclick = () => copy(cb, miss0.join('\n')); d.children[1].style.margin = '6px 0 12px'; d.appendChild(cb); O.appendChild(d); }
     if (t && F.length) {
       const miss = t.q.map((_, i) => [i, F.filter(r => !r.ok[i]).length]).filter(x => x[1]).sort((x, y) => y[1] - x[1]).slice(0, 7);
       if (miss.length) try { const it = await Quiz.loadTest(t); O.appendChild(el('h2', null, 'Ең көп қате кеткен сұрақтар')); miss.forEach(([i, n]) => { const d = el('div', 'card hq'), b = el('b', null, `${n} / ${F.length}`); b.appendChild(el('small', null, 'қате')); const x = el('div'); x.style.minWidth = 0; x.append(el('div', 'mut', it[i].t), Quiz.question(it[i], t)); const an = el('p'); an.style.margin = '8px 0 0'; an.append('Дұрыс жауап: ', Quiz.option(it[i], it[i].a, t)); x.appendChild(an); d.append(b, x); O.appendChild(d); }); } catch (e) {}
@@ -63,7 +70,40 @@ $('#go').onclick = async () => {
 $('#clr').onclick = () => { if (codes.length && confirm('Жиналған нәтижелер осы браузерден өшіріледі. Өшіреміз бе?')) { codes = []; set('juz40-results', codes); $('#er').textContent = ''; draw(); } };
 function list() { const L = $('#mine'); L.innerHTML = ''; if (!mine.length) L.appendChild(el('p', 'mut', 'Әзірге тест жоқ. Басты бетте сұрақтарды құрастырып, «Оқушыларға сілтеме» батырмасын бас.')).style.margin = 0;
   mine.forEach(m => { const r = el('div', 'tl'), d = el('div'); d.append(el('b', null, m.title), el('small', null, `${m.n} сұрақ · ${date(m.ts)}`)); const b = el('button', null, 'Сілтемені көшіру'); b.onclick = () => copy(b, m.url); r.append(d, b); L.appendChild(r); }); }
-list(); draw();
+/* ---- Google кесте ---- */
+let G = get('juz40-sheet', null), K = get('juz40-sheetkey', '');
+if (!K) { K = Quiz.b64u(crypto.getRandomValues(new Uint8Array(15))); set('juz40-sheetkey', K); }
+const gas = () => GAS.replace('%KEY%', K);
+async function pull(quiet) {
+  const s = $('#gst'); if (!G || !s) return; s.className = 'mut'; s.textContent = 'Кестеден жүктелуде…';
+  try {
+    const r = await Quiz.callSheet(G.id, {read: G.key}); if (!r.ok) throw new Error(r.err || 'bad'); let n = 0;
+    if (r.url && r.url !== G.url) { G.url = r.url; set('juz40-sheet', G); sheetUI(); return pull(quiet); }
+    for (const c of r.codes) if (!codes.includes(c)) { codes.push(c); n++; }
+    set('juz40-results', codes); $('#gst').textContent = `Жаңартылды: ${new Date().toLocaleTimeString('ru-RU', {hour: '2-digit', minute: '2-digit'})}${n ? `, ${n} жаңа нәтиже` : ', жаңа нәтиже жоқ'}`; draw();
+  } catch (e) { console.warn(e); s.className = 'err'; s.textContent = e.message === 'key' ? 'Кестенің кілті сәйкес емес. Кестені қайта қос.' : 'Кестеге қосылу мүмкін болмады. Интернетті тексер.'; }
+}
+function sheetUI() {
+  const B = $('#sheet'); B.innerHTML = '';
+  if (G) {
+    B.append(el('b', null, 'Google кесте қосылған ✓')); const s = el('p', 'mut'); s.id = 'gst'; s.style.margin = '4px 0 0'; s.setAttribute('role', 'status'); const g = el('div', 'g'), u = el('button', 'main', 'Жаңарту'); u.onclick = () => pull(); g.appendChild(u);
+    if (/^https:\/\/docs\.google\.com\//.test(G.url || '')) { const a = el('a', 'btn', 'Кестені ашу'); a.href = G.url; a.target = '_blank'; a.rel = 'noopener'; g.appendChild(a); }
+    const k = el('button', null, 'Басқа құрылғыға қосу'); k.onclick = () => copy(k, `https://script.google.com/macros/s/${G.id}/exec#${G.key}`); const x = el('button', null, 'Ажырату'); x.onclick = () => { if (confirm('Кесте осы браузерден ажыратылады. Кестенің өзі мен ондағы нәтижелер қалады. Ажыратамыз ба?')) { localStorage.removeItem('juz40-sheet'); G = null; sheetUI(); } };
+    g.append(k, x); B.append(s, g); return;
+  }
+  const d = el('details'), sm = el('summary', null, 'Google кестені қосу: нәтижелер өзі түсіп тұрады'); d.appendChild(sm); d.open = location.hash === '#sheet' || !codes.length;
+  const ol = el('ol'); ol.className = 'stp';
+  ['<b>«Кодты көшіру»</b> батырмасын бас.', '<a href="https://sheets.new" target="_blank" rel="noopener"><b>sheets.new</b></a> аш: өз Google аккаунтыңда жаңа кесте ашылады. Мәзірден <b>Extensions → Apps Script</b> (Расширения → Apps Script) таңда.', 'Ондағы мәтінді өшіріп, кодты қой: <b>Ctrl+A → Ctrl+V</b>, сосын <b>Ctrl+S</b>.', 'Оң жақ жоғарыда <b>Deploy → New deployment</b> (Начать развертывание → Новое развертывание). ⚙ белгісінен <b>Web app</b> (Веб-приложение) таңда.', '<b>Execute as: Me</b> (От моего имени), <b>Who has access: Anyone</b> (Все) қой да, <b>Deploy</b> бас. «Anyone with Google account» емес, дәл <b>Anyone</b> болсын.', 'Рұқсат сұраса, аккаунтыңды таңда. «Google hasn’t verified this app» шықса: <b>Advanced → Go to…</b> Бұл — өз кестеңдегі өз скриптің.', 'Шыққан <b>Web app URL</b> сілтемесін көшіріп, төменге қой.'].forEach(t => { const li = el('li'); li.innerHTML = t; ol.appendChild(li); });
+  const cb = el('button', 'main', 'Кодты көшіру'); cb.onclick = () => copy(cb, gas());
+  const f = el('form'), l = el('label', null, 'Web app URL'), i = el('input'); i.type = 'text'; i.id = l.htmlFor = 'gurl'; i.placeholder = 'https://script.google.com/macros/s/…/exec'; l.style.marginTop = '16px'; const e = el('p', 'err'); e.setAttribute('role', 'alert'); const ok = el('button', 'main', 'Тексеріп қосу'); ok.type = 'submit'; f.append(l, i, e, ok);
+  f.onsubmit = async ev => { ev.preventDefault(); const id = Quiz.sheetId(i.value), key = (/#([\w-]{10,40})\s*$/.exec(i.value) || [])[1] || K; if (!id) { e.textContent = 'Сілтеме /exec деп аяқталуы керек. Deploy терезесіндегі Web app URL-ді көшір.'; return; }
+    ok.disabled = true; ok.textContent = 'Тексерілуде…'; e.textContent = '';
+    try { const r = await Quiz.callSheet(id, {read: key}); if (!r.ok) throw new Error(r.err || 'bad'); G = {id, key, url: r.url || ''}; set('juz40-sheet', G); sheetUI(); pull(); return; }
+    catch (x) { console.warn(x); e.textContent = x.message === 'key' ? 'Бұл кестеде басқа код тұр. Осы беттегі кодты көшіріп, Apps Script-ке қайта қой да, Deploy → Manage deployments → Edit → New version жаса.' : 'Қосылмады. «Who has access» мәні Anyone (Все) екенін және рұқсат бергеніңді тексер.'; }
+    ok.disabled = false; ok.textContent = 'Тексеріп қосу'; };
+  d.append(ol, cb, f); B.appendChild(d);
+}
+list(); draw(); sheetUI(); pull(true);
 })();
 </script>
 </body>

@@ -573,25 +573,48 @@ function onlineTest() {
   const ph = inp('Сенің WhatsApp нөмірің (нәтиже осында келеді)', 'tel', st.wa || '', '8 707 123 45 67');
   const min = inp('Уақыт, минут (0 — шектеусіз)', 'number', Math.max(5, Math.ceil(its.length * (sb.tex || meta.subj === 'msav' ? 2 : 1) / 5) * 5)); min.min = 0; min.max = 600;
   const chk = (lab, on) => { const l = el('label', 'olc'), i = el('input'); i.type = 'checkbox'; i.checked = on; l.append(i, document.createTextNode(lab)); f.appendChild(l); return i; };
+  /* аты-жөн: өзі жазады немесе топ тізімінен таңдайды; топтар осы браузерде сақталады */
+  let groups = []; try { groups = JSON.parse(localStorage.getItem('juz40-groups')) || []; } catch (x) {}
+  const fs = el('fieldset', 'olg'); fs.appendChild(el('legend', null, 'Оқушының аты-жөні'));
+  const rad = (v, lab) => { const l = el('label', 'olc'), i = el('input'); i.type = 'radio'; i.name = 'olnm'; i.value = v; i.checked = (st.olNames || 'type') === v; l.append(i, document.createTextNode(lab)); fs.appendChild(l); return i; };
+  const rT = rad('type', 'Өзі жазады'), rL = rad('list', 'Топ тізімінен өзін таңдайды');
+  const gb = el('div', 'olgb'), gs = el('select'), gn = el('input'), gt = el('textarea'), gc = el('small');
+  gs.setAttribute('aria-label', 'Топ'); gn.type = 'text'; gn.placeholder = 'Топ атауы, мысалы: ИНФО-21'; gn.maxLength = 40; gn.setAttribute('aria-label', 'Топ атауы'); gt.placeholder = 'Тізімді осында қой, әр жолда бір оқушы:\nАйымова Айым\nСеріков Нұрлан'; gt.setAttribute('aria-label', 'Оқушылар тізімі');
+  const gFill = () => { gs.innerHTML = ''; groups.forEach((x, i) => { const o = el('option', null, `${x.name} · ${x.list.length} оқушы`); o.value = i; gs.appendChild(o); }); const o = el('option', null, '+ Жаңа топ'); o.value = 'new'; gs.appendChild(o); };
+  const gCount = () => { gc.textContent = `${Quiz.parseNames(gt.value).length} оқушы. Нөмірлер мен бос жолдар өзі алынып тасталады. Сілтемесі бар адам тізімдегі аттарды көреді.`; };
+  const gShow = () => { const x = groups[gs.value]; gn.value = x ? x.name : ''; gt.value = x ? x.list.join('\n') : ''; gCount(); };
+  gFill(); gs.value = groups[st.olGroup] ? st.olGroup : groups.length ? 0 : 'new'; gs.onchange = gShow; gt.oninput = gCount; gShow();
+  gb.append(gs, gn, gt, gc); gb.hidden = !rL.checked; rT.onchange = rL.onchange = () => { gb.hidden = !rL.checked; }; fs.appendChild(gb); f.appendChild(fs);
+  const sheet = () => { try { return JSON.parse(localStorage.getItem('juz40-sheet')) || null; } catch (x) { return null; } };
+  const shl = el('label', 'olc'), shc = el('input'), sht = el('span'); shc.type = 'checkbox'; shl.append(shc, sht); f.appendChild(shl);
+  const shSync = () => { const on = !!sheet(); shc.disabled = !on; shc.checked = on && st.olSheet !== false; sht.innerHTML = on ? 'Нәтиже Google кестеме өзі түссін' : 'Нәтиже Google кестеме өзі түссін — <a href="results.html#sheet" target="_blank">алдымен кестені қос</a> (бір рет)'; };
+  shSync(); window.addEventListener('focus', shSync);
   const sh = chk('Сұрақтар мен жауаптардың орнын араластыру', true), an = chk('Тест біткен соң дұрыс жауаптар мен түсіндірмені көрсету', st.olAns !== false);
   const er = el('p', 'exw olerr'), go = el('button', 'exb main', 'Сілтеме жасау'); go.type = 'submit'; f.append(er, go); box.appendChild(f);
   f.onsubmit = async e => {
     e.preventDefault(); er.textContent = '';
     const p = Quiz.phone(ph.value); if (ph.value.trim() && (p.length < 10 || p.length > 15)) { er.textContent = 'WhatsApp нөмірі дұрыс емес сияқты. Мысалы: 8 707 123 45 67'; ph.focus(); return; }
+    let names = [];
+    if (rL.checked) {
+      names = Quiz.parseNames(gt.value); if (!names.length) { er.textContent = 'Топ тізімі бос. Оқушылардың аты-жөнін қой.'; gt.focus(); return; }
+      const G = {name: gn.value.trim() || 'Менің тобым', list: names}; let gi = gs.value === 'new' ? groups.length : +gs.value; groups[gi] = G; localStorage.setItem('juz40-groups', JSON.stringify(groups)); st.olGroup = gi; gFill(); gs.value = gi; gn.value = G.name;
+    }
+    st.olNames = rL.checked ? 'list' : 'type'; if (!shc.disabled) st.olSheet = shc.checked;
+    const sid = shc.checked && sheet() ? sheet().id : '';
     st.wa = ph.value.trim(); st.olAns = an.checked; save(); go.disabled = true; go.textContent = 'Тексерілуде…';
     try {
-      const code = await Quiz.encodeTest(new Uint8Array(KEY), its.map(x => x.id), {title: title.value.trim(), phone: p, curator: st.name.trim(), min: Math.max(0, Math.min(600, parseInt(min.value) || 0)), shuffle: sh.checked, answers: an.checked});
+      const code = await Quiz.encodeTest(new Uint8Array(KEY), its.map(x => x.id), {title: title.value.trim(), phone: p, curator: st.name.trim(), names, sheet: sid, min: Math.max(0, Math.min(600, parseInt(min.value) || 0)), shuffle: sh.checked, answers: an.checked});
       const t = await Quiz.decodeTest(code), got = await Quiz.loadTest(t);          // оқушы көретін пакет банкпен бірдей ме
       if (got.some((g, i) => g.q !== its[i].q || g.a !== its[i].a || g.o.join() !== its[i].o.join())) throw new Error('stale');
       const url = new URL('test.html', location.href.split('#')[0]).href.split('?')[0] + '#' + code;
       let all = []; try { all = JSON.parse(localStorage.getItem('juz40-tests')) || []; } catch (x) {}
       all.unshift({title: title.value.trim() || sb.name, url, ts: t.ts, n: its.length}); localStorage.setItem('juz40-tests', JSON.stringify(all.slice(0, 100)));
-      const msg = `📝 ${title.value.trim() || sb.name}\n${its.length} сұрақ${t.min ? `, ${t.min} минут` : ''}. Сілтемені ашып, аты-жөніңді жаз да, баста. Соңында нәтижені маған жібер.\n\n${url}`;
+      const msg = `📝 ${title.value.trim() || sb.name}\n${its.length} сұрақ${t.min ? `, ${t.min} минут` : ''}. Сілтемені ашып, аты-жөніңді жаз да, баста.${sid ? '' : ' Соңында нәтижені маған жібер.'}\n\n${url}`;
       f.remove(); const row = el('div', 'exrow'), link = (x, h) => { const a = el('a', 'exb', x); a.href = h; a.target = '_blank'; a.rel = 'noopener'; return a; };
       const cp = el('button', 'exb main', 'Хабарламаны көшіру'); cp.onclick = async () => { try { await navigator.clipboard.writeText(msg); } catch (x) { const a = el('textarea'); a.value = msg; box.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); } cp.textContent = 'Көшірілді ✓'; };
       row.append(cp, link('WhatsApp-қа жіберу', Quiz.wa('', msg)), link('Өзім көріп шығу', url));
       const ta = el('textarea', 'olurl'); ta.readOnly = true; ta.value = url; ta.onclick = () => ta.select();
-      box.append(el('p', 'olok', 'Сілтеме дайын ✓'), ta, row, el('p', 'exw', p ? 'Оқушы тестті бітіріп, «Нәтижені кураторға жіберу» басса, саған WhatsApp-та дайын хабарлама келеді.' : 'Нөмір жазылмаған: оқушы нәтижені кімге жіберетінін өзі таңдайды.'), el('p', 'exw', 'Хабарламаларды «Нәтижелерді жинау» бетіне қойсаң, топтың кестесі мен ең қиын сұрақтар шығады.'));
+      box.append(el('p', 'olok', 'Сілтеме дайын ✓'), ta, row, el('p', 'exw', sid ? 'Оқушы тестті бітіре салысымен нәтиже Google кестеңе және «Нәтижелер» бетіне түседі. Интернеті нашар болса, WhatsApp батырмасы да бар.' : p ? 'Оқушы тестті бітіріп, «Нәтижені кураторға жіберу» басса, саған WhatsApp-та дайын хабарлама келеді.' : 'Нөмір жазылмаған: оқушы нәтижені кімге жіберетінін өзі таңдайды.'), el('p', 'exw', (sid ? '' : 'Хабарламаларды «Нәтижелер» бетіне қойсаң, топтың кестесі мен ең қиын сұрақтар шығады.') + (names.length ? ` Тізімде ${names.length} оқушы, тапсырмағандар «Нәтижелер» бетінде бөлек көрінеді.` : '')));
     } catch (x) { console.error(x); go.disabled = false; go.textContent = 'Сілтеме жасау'; er.textContent = x.message === 'stale' || x.message === 'gone' ? 'Бұл аптаның тест пакеті әлі жаңармаған. Бірнеше минуттан соң қайта көр.' : 'Сілтеме жасалмады. Интернетті тексеріп, қайта көр.'; }
   };
   $('#exDlg').showModal();

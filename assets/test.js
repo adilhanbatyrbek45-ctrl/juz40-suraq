@@ -30,10 +30,18 @@ function intro() {
   M.append(el('h1', null, T.title || T.subject), el('p', 'mut', T.subject + (T.curator ? ' · Куратор: ' + T.curator : '')));
   const f = el('div', 'facts'); [[N, 'сұрақ'], [T.min || '∞', T.min ? 'минут' : 'уақыт шектеусіз']].forEach(([a, b]) => { const d = el('div'); d.append(el('b', null, a), document.createTextNode(b)); f.appendChild(d); }); M.appendChild(f);
   const c = el('form', 'card'), lb = el('label', null, 'Аты-жөнің'), i = el('input'); i.type = 'text'; i.id = lb.htmlFor = 'nm'; i.maxLength = 40; i.autocomplete = 'name'; i.placeholder = 'Мысалы: Айым Серікқызы'; i.value = st.name || '';
+  let pick = null;
+  if (T.names.length) {
+    pick = el('select'); pick.id = 'pk'; lb.htmlFor = 'pk'; lb.textContent = 'Тізімнен өзіңді тап';
+    const o = (v, t) => { const x = el('option', null, t); x.value = v; pick.appendChild(x); }; o('', 'Аты-жөніңді таңда'); T.names.forEach(n => o(n, n)); o('*', 'Тізімде жоқпын');
+    pick.value = T.names.includes(st.name) ? st.name : st.name ? '*' : ''; i.setAttribute('aria-label', 'Аты-жөнің'); i.style.marginTop = '10px';
+    pick.onchange = () => { i.hidden = pick.value !== '*'; er.textContent = ''; if (!i.hidden) i.focus(); };
+  }
   const er = el('p', 'err'); er.setAttribute('role', 'alert'); const b = el('button', 'main full', 'Тестті бастау'); b.type = 'submit';
-  c.append(lb, i, er, b); M.appendChild(c);
+  c.append(lb); if (pick) { c.append(pick); i.hidden = pick.value !== '*'; } c.append(i, er, b); M.appendChild(c);
   M.appendChild(el('p', 'mut', T.min ? 'Уақыт «Тестті бастау» басылған сәттен есептеледі және бетті жапсаң да тоқтамайды.' : 'Бетті жауып қойсаң, жауаптарың осы телефонда сақталады.')).style.marginTop = '14px';
-  c.onsubmit = e => { e.preventDefault(); const n = i.value.trim().replace(/\s+/g, ' '); if (n.length < 2) { er.textContent = 'Аты-жөніңді жаз — кураторың нәтижені танысын.'; i.focus(); return; }
+  c.onsubmit = e => { e.preventDefault(); if (pick && !pick.value) { er.textContent = 'Алдымен тізімнен аты-жөніңді таңда.'; pick.focus(); return; }
+    const n = pick && pick.value !== '*' ? pick.value : i.value.trim().replace(/\s+/g, ' '); if (n.length < 2) { er.textContent = 'Аты-жөніңді жаз — кураторың нәтижені танысын.'; i.focus(); return; }
     st = {name: n, attempt: (st.attempt || 0) + 1, ans: Array(N).fill(-1), ord: shuf(N), op: items.map(() => shuf(4)), start: now(), cur: 0}; save(); run(); };
 }
 const left = () => T.min * 60 - (now() - st.start);
@@ -71,7 +79,7 @@ function ask() {
   if (e.length) { const g = el('button', 'full', 'Жауапсыз сұраққа өту'); g.onclick = () => { d.close(); go(e[0]); }; d.appendChild(g); }
   const y = el('button', 'main full', 'Иә, аяқтау'), n = el('button', 'full', 'Жоқ, қайта оралу'); y.onclick = () => { d.close(); finish(); }; n.onclick = () => d.close(); d.append(y, n); d.showModal();
 }
-function finish(sec) { clearInterval(tick); document.querySelectorAll('dialog').forEach(d => d.close()); st.end = now(); st.sec = Math.min(sec || Infinity, st.end - st.start); save(); result(); }
+function finish(sec) { clearInterval(tick); document.querySelectorAll('dialog').forEach(d => d.close()); st.end = now(); st.sec = Math.min(sec || Infinity, st.end - st.start); st.sent = false; save(); result(); }
 async function result() {
   $('#clock').hidden = true; M.innerHTML = '';
   const ok = items.map((it, i) => st.ans[i] === it.a), sc = ok.filter(Boolean).length, pc = Math.round(sc / N * 100);
@@ -84,7 +92,23 @@ async function result() {
   c.append(el('p', null, st.name), big, el('p', 'mut', `${pc}% дұрыс · ${time} · ${st.attempt}-талпыныс`), me); c.firstChild.style.margin = '0 0 12px';
   const w = el('a', 'btn wa full', 'Нәтижені кураторға жіберу'); w.href = Quiz.wa(T.phone, msg); w.target = '_blank'; w.rel = 'noopener';
   const cp = el('button', 'full', 'Нәтижені көшіру'); cp.onclick = async () => { try { await navigator.clipboard.writeText(msg); } catch (e) { const t = el('textarea'); t.value = msg; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); } cp.textContent = 'Көшірілді ✓'; };
-  M.append(c, w, el('p', 'mut', 'WhatsApp ашылады, дайын хабарламаны жіберу ғана қалады. Соңындағы кодты өшірме.'), cp); M.children[2].style.margin = '8px 0 0';
+  const hint = el('p', 'mut', 'WhatsApp ашылады, дайын хабарламаны жіберу ғана қалады. Соңындағы кодты өшірме.');
+  if (T.sheet) {
+    const s = el('p', 'send'); s.setAttribute('role', 'status'); c.appendChild(s);
+    const good = () => { s.className = 'send ok'; s.textContent = 'Нәтиже кураторға жіберілді ✓'; w.classList.remove('wa'); w.textContent = 'WhatsApp арқылы да жіберу'; hint.hidden = true; };
+    const push = async () => {
+      s.className = 'send'; s.textContent = 'Нәтиже кураторға жіберілуде… Бетті жаппа.';
+      const data = {c: code, tid: T.tid, t: T.title || T.subject, n: st.name, s: sc, k: N, sec: st.sec, ts: st.end, w: weak.slice(0, 5).map(x => x[0]).join('; ')}, id = st.end;
+      for (let a = 0; a < 4; a++) {
+        try { const r = await Quiz.callSheet(T.sheet, data); if (r && r.ok) { if (st.end === id) { st.sent = true; save(); } good(); return; } } catch (e) { console.warn(e); }
+        await new Promise(r => setTimeout(r, 1500 * (a + 1) + Math.random() * 1500)); if (!s.isConnected) return;
+      }
+      s.className = 'send no'; s.textContent = 'Автоматты түрде жіберілмеді. Төмендегі батырмамен WhatsApp арқылы жібер.';
+      const re = el('button', 'full', 'Қайта жіберіп көру'); re.onclick = () => { re.remove(); push(); }; s.after(re);
+    };
+    st.sent ? good() : push();
+  }
+  M.append(c, w, hint, cp); M.children[2].style.margin = '8px 0 0';
   M.appendChild(el('h2', null, 'Тақырыптар бойынша')); const tc = el('div', 'card'); [...tp].sort((a, b) => a[1][0] / a[1][1] - b[1][0] / b[1][1]).forEach(([t, x]) => { const r = el('div', 'tp'); r.append(el('span', null, t), el('b', null, `${x[0]} / ${x[1]}`)); tc.appendChild(r); }); M.appendChild(tc);
   if (T.answers) {
     M.appendChild(el('h2', null, 'Жауаптарды талдау'));
