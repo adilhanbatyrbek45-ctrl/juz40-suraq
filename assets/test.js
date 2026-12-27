@@ -22,6 +22,9 @@ let st = null; try { st = JSON.parse(localStorage.getItem(LS)); } catch (e) {}
 if (!st || !Array.isArray(st.ans)) st = {name: '', attempt: 0, ans: []};
 const save = () => { try { localStorage.setItem(LS, JSON.stringify(st)); } catch (e) {} };
 const now = () => Math.floor(Date.now() / 1000);
+/* бірнеше пән қатар-қатар тұрса, араластыру әр пәннің ішінде ғана болады */
+const runs = T.q.reduce((a, q, i) => { if (i && T.q[i - 1].L === q.L) a[a.length - 1].push(i); else a.push([i]); return a; }, []);
+const order = () => T.multi && runs.length === T.subs.length ? runs.flatMap(r => shuf(r.length).map(i => r[i])) : shuf(N);
 const shuf = n => { const a = Array.from({length: n}, (_, i) => i); if (T.shuffle) for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 let tick = null;
 
@@ -42,7 +45,7 @@ function intro() {
   M.appendChild(el('p', 'mut', T.min ? 'Уақыт «Тестті бастау» басылған сәттен есептеледі және бетті жапсаң да тоқтамайды.' : 'Бетті жауып қойсаң, жауаптарың осы телефонда сақталады.')).style.marginTop = '14px';
   c.onsubmit = e => { e.preventDefault(); if (pick && !pick.value) { er.textContent = 'Алдымен тізімнен аты-жөніңді таңда.'; pick.focus(); return; }
     const n = pick && pick.value !== '*' ? pick.value : i.value.trim().replace(/\s+/g, ' '); if (n.length < 2) { er.textContent = 'Аты-жөніңді жаз — кураторың нәтижені танысын.'; i.focus(); return; }
-    st = {name: n, attempt: (st.attempt || 0) + 1, ans: Array(N).fill(-1), ord: shuf(N), op: items.map(() => shuf(4)), start: now(), cur: 0}; save(); run(); };
+    st = {name: n, attempt: (st.attempt || 0) + 1, ans: Array(N).fill(-1), ord: order(), op: items.map(() => shuf(4)), start: now(), cur: 0}; save(); run(); };
 }
 const left = () => T.min * 60 - (now() - st.start);
 function run() {
@@ -85,9 +88,10 @@ async function result() {
   const ok = items.map((it, i) => st.ans[i] === it.a), sc = ok.filter(Boolean).length, pc = Math.round(sc / N * 100);
   const code = await Quiz.encodeResult(T, {ok, sec: st.sec, attempt: st.attempt, ts: st.end, name: st.name});
   const tp = new Map(); items.forEach((it, i) => { const x = tp.get(it.t) || [0, 0]; x[0] += ok[i] ? 1 : 0; x[1]++; tp.set(it.t, x); });
+  const bySub = T.multi ? T.subs.map(L => { const ix = items.map((x, i) => i).filter(i => T.q[i].L === L); return [Quiz.S[L][0], ix.filter(i => ok[i]).length, ix.length]; }) : [];
   const weak = [...tp].filter(([, x]) => x[0] < x[1]).sort((a, b) => (b[1][1] - b[1][0]) - (a[1][1] - a[1][0]) || a[1][0] / a[1][1] - b[1][0] / b[1][1]);
   const time = st.sec < 60 ? `${st.sec} сек` : `${Math.round(st.sec / 60)} мин`;
-  const msg = `📝 JUZ40 тест: ${T.title || T.subject}\n👤 ${st.name}\n✅ Нәтиже: ${sc} / ${N} (${pc}%)\n⏱ ${time}, ${st.attempt}-талпыныс` + (weak.length ? `\n📌 Қайталау керек: ${weak.slice(0, 3).map(x => x[0]).join('; ')}` : '') + `\n\n${code}`;
+  const msg = `📝 JUZ40 тест: ${T.title || T.subject}\n👤 ${st.name}\n✅ Нәтиже: ${sc} / ${N} (${pc}%)\n⏱ ${time}, ${st.attempt}-талпыныс` + (bySub.length ? `\n📚 ${bySub.map(x => `${x[0]}: ${x[1]}/${x[2]}`).join('; ')}` : '') + (weak.length ? `\n📌 Қайталау керек: ${weak.slice(0, 3).map(x => x[0]).join('; ')}` : '') + `\n\n${code}`;
   const c = el('div', 'card score'), big = el('div', 'big', sc); big.appendChild(el('small', null, ' / ' + N)); const me = el('div', 'meter'), mi = el('i'); mi.style.width = pc + '%'; me.appendChild(mi);
   c.append(el('p', null, st.name), big, el('p', 'mut', `${pc}% дұрыс · ${time} · ${st.attempt}-талпыныс`), me); c.firstChild.style.margin = '0 0 12px';
   const w = el('a', 'btn wa full', 'Нәтижені кураторға жіберу'); w.href = Quiz.wa(T.phone, msg); w.target = '_blank'; w.rel = 'noopener';
@@ -109,6 +113,7 @@ async function result() {
     st.sent ? good() : push();
   }
   M.append(c, w, hint, cp); M.children[2].style.margin = '8px 0 0';
+  if (bySub.length) { M.appendChild(el('h2', null, 'Пәндер бойынша')); const sc2 = el('div', 'card'); bySub.forEach(x => { const r = el('div', 'tp'); r.append(el('span', null, x[0]), el('b', null, `${x[1]} / ${x[2]}`)); sc2.appendChild(r); }); M.appendChild(sc2); }
   M.appendChild(el('h2', null, 'Тақырыптар бойынша')); const tc = el('div', 'card'); [...tp].sort((a, b) => a[1][0] / a[1][1] - b[1][0] / b[1][1]).forEach(([t, x]) => { const r = el('div', 'tp'); r.append(el('span', null, t), el('b', null, `${x[0]} / ${x[1]}`)); tc.appendChild(r); }); M.appendChild(tc);
   if (T.answers) {
     M.appendChild(el('h2', null, 'Жауаптарды талдау'));
@@ -117,8 +122,8 @@ async function result() {
     const draw = () => { [...fl.children].forEach(b => b.setAttribute('aria-pressed', b.v === only)); box.innerHTML = '';
       st.ord.forEach((q, k) => { if (only && ok[q]) return; const it = items[q], a = st.ans[q], r = el('div', 'card rv');
         r.append(el('div', 'st ' + (ok[q] ? 'ok' : 'no'), `${k + 1}-сұрақ · ${ok[q] ? 'дұрыс' : a < 0 ? 'жауап берілмеген' : 'қате'}`), Quiz.question(it, T));
-        st.op[q].forEach((o, i) => { const right = o === it.a, mine = o === a, d = el('div', 'ro' + (right ? ' ok' : mine ? ' no' : '')), b = el('div'); b.style.minWidth = 0; b.appendChild(Quiz.option(it, o, T)); if (mine && !right && it.n && it.n[o]) b.appendChild(Quiz.text(el('small'), it.n[o], T.tex)); d.append(el('b', null, 'ABCD'[i]), b); if (right || mine) d.appendChild(el('em', null, right ? 'дұрыс' : 'сенің жауабың')); r.appendChild(d); });
-        if (it.e) r.appendChild(Quiz.text(el('div', 'ex'), it.e, T.tex)); box.appendChild(r); });
+        st.op[q].forEach((o, i) => { const right = o === it.a, mine = o === a, d = el('div', 'ro' + (right ? ' ok' : mine ? ' no' : '')), b = el('div'); b.style.minWidth = 0; b.appendChild(Quiz.option(it, o, T)); if (mine && !right && it.n && it.n[o]) b.appendChild(Quiz.text(el('small'), it.n[o], it.tx)); d.append(el('b', null, 'ABCD'[i]), b); if (right || mine) d.appendChild(el('em', null, right ? 'дұрыс' : 'сенің жауабың')); r.appendChild(d); });
+        if (it.e) r.appendChild(Quiz.text(el('div', 'ex'), it.e, it.tx)); box.appendChild(r); });
       if (!box.children.length) box.appendChild(el('p', 'mut', 'Бірде-бір қате жоқ. Керемет!')); };
     draw();
   }

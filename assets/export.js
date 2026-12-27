@@ -140,13 +140,14 @@ function conv(it, c, to) {
   return r;
 }
 /* sel — таңдалған сұрақтар; pool(it) — орнына қоюға болатын сұрақтар (сол апта, сол деңгей) */
-function prepare(sel, pool, c, to, max) {
+function prepare(sel, pool, cf, to, max) {          // cf — {tex, mixed} немесе сұраққа қарай беретін функция (жинақта пәндер әртүрлі)
+  const c = typeof cf === 'function' ? cf : () => cf;
   const used = new Set(sel.map(x => x.id)), items = [], swapped = [], dropped = [];
   sel.slice(0, max).forEach((it, i) => {
-    try { items.push(conv(it, c, to)); return; } catch (e) { /* төменде ауыстырамыз */ }
+    try { items.push(Object.assign(conv(it, c(it), to), {sec: c(it).sec})); return; } catch (e) { /* төменде ауыстырамыз */ }
     const P = pool(it).filter(x => !used.has(x.id)), same = P.filter(x => x.t === it.t), rest = P.filter(x => x.t !== it.t);
     for (const x of [...same, ...rest]) {
-      try { const r = conv(x, c, to); used.add(x.id); items.push(r); swapped.push(i + 1); return; } catch (e) { /* келесісі */ }
+      try { const r = Object.assign(conv(x, c(x), to), {sec: c(x).sec}); used.add(x.id); items.push(r); swapped.push(i + 1); return; } catch (e) { /* келесісі */ }
     }
     dropped.push(i + 1);
   });
@@ -209,7 +210,7 @@ function forms(items, title, desc) {
 var TITLE = ${J(title)};
 var DESC = ${J(desc)};
 var Q = [
-${items.map(x => J({q: x.q, o: x.o, a: x.a, h: x.help || undefined, f: x.ex || undefined, img: x.img || undefined})).join(',\n')}
+${items.map((x, i) => J({q: x.q, o: x.o, a: x.a, h: x.help || undefined, f: x.ex || undefined, img: x.img || undefined, s: x.sec && (!i || items[i - 1].sec !== x.sec) ? x.sec : undefined})).join(',\n')}
 ];
 function createTest() {
   var form = FormApp.create(TITLE);
@@ -217,6 +218,7 @@ function createTest() {
   form.addTextItem().setTitle('Аты-жөнің').setRequired(true);
   for (var i = 0; i < Q.length; i++) {
     var x = Q[i], n = (i + 1) + '. ';
+    if (x.s) form.addSectionHeaderItem().setTitle(x.s);
     (x.img || []).forEach(function (d) {
       var m = d.match(/^data:(image\\/[a-z+]+);base64,(.*)$/);
       if (m) form.addImageItem().setTitle((i + 1) + '-сұрақтың суреті').setImage(Utilities.newBlob(Utilities.base64Decode(m[2]), m[1], 'q' + (i + 1)));

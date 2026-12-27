@@ -7,7 +7,7 @@
 <title>JUZ40 · Тест нәтижелері</title>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/lib/katex/katex.min.css">
-<link rel="stylesheet" href="assets/test.css?v=3">
+<link rel="stylesheet" href="assets/test.css?v=4">
 <style>
 main{max-width:960px}#sheet{scroll-margin-top:72px}summary{font-weight:600;cursor:pointer;color:var(--c);padding:6px 0}.stp{padding-left:22px;font-size:16px}.stp li{margin-bottom:8px}.stp a{color:var(--c)}textarea{width:100%;font:inherit;font-size:15px;padding:12px;border:1.5px solid #9FB1B7;border-radius:12px;min-height:130px;resize:vertical;color:inherit}
 .g{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}.res{width:100%;font-size:16px}.res th{text-align:left;font-size:14px;color:var(--mut);padding:8px 10px;border-bottom:2px solid var(--line)}.res td{border:0;border-bottom:1px solid var(--line);padding:10px;font-variant-numeric:tabular-nums}.res td:nth-child(2){font-weight:600;min-width:150px}
@@ -36,7 +36,7 @@ main{max-width:960px}#sheet{scroll-margin-top:72px}summary{font-weight:600;curso
     <div class="g"><button class="main" id="go">Нәтижелерге қосу</button><button id="clr">Осы браузерден тазалау</button></div><p class="err" id="er" role="status"></p></details>
 </main>
 <script src="assets/lib/katex/katex.min.js"></script>
-<script src="assets/quiz.js?v=2"></script>
+<script src="assets/quiz.js?v=4"></script>
 <script src="assets/sheet.js?v=2"></script>
 <script>
 (async () => {
@@ -62,7 +62,7 @@ async function collect() {
     const t = T.get(tid), cnt = {}, best = new Map(); a.sort((x, y) => x.ts - y.ts).forEach(r => { const k = r.name.toLowerCase(); r.attempt = cnt[k] = (cnt[k] || 0) + 1; if (r.valid !== false && !best.has(k)) best.set(k, r); });
     const F = [...best.values()], miss = t ? t.names.filter(n => !best.has(n.toLowerCase())) : [], ts = t ? t.ts : a[0].ts;
     a.sort((x, y) => y.score - x.score || x.sec - y.sec);
-    return {tid, t, a, F, miss, ts, avg: F.length ? Math.round(F.reduce((s, r) => s + pct(r), 0) / F.length) : null, title: t ? t.title || t.subject : 'Белгісіз тест', subject: t ? t.subject : 'Белгісіз тесттер', week: t ? Math.min(...t.q.map(q => q.w)) : 0, wn: t ? new Set(t.q.map(q => q.w)).size : 0};
+    return {tid, t, a, F, miss, ts, avg: F.length ? Math.round(F.reduce((s, r) => s + pct(r), 0) / F.length) : null, title: t ? t.title || t.subject : 'Белгісіз тест', subject: t ? (t.multi ? 'Бірнеше пән' : t.subject) : 'Белгісіз тесттер', week: t ? Math.min(...t.q.map(q => q.w)) : 0, wn: t ? new Set(t.q.map(q => q.w)).size : 0};
   });
 }
 let turn = 0;
@@ -94,7 +94,7 @@ function test(x, f) {
     const mk = (k, n) => { const b = el('button', null, n); b.setAttribute('aria-pressed', tab === k); b.onclick = () => { tab = k; openT.set(x.tid, k); fill(); }; bar.appendChild(b); };
     if (a.length) mk('res', `Оқушылар · ${a.length}`); if (miss.length) mk('miss', `Тапсырмағандар · ${miss.length}`); if (t && F.length) mk('hard', 'Қиын сұрақтар');
     if (!a.length && tab !== 'miss') tab = miss.length ? 'miss' : ''; if (tab === 'miss' && !miss.length || tab === 'hard' && !(t && F.length)) tab = 'res'; if (tab === 'miss' && bar.children.length === 1) bar.firstChild.setAttribute('aria-pressed', true);
-    body.append(bar, pane); if (tab === 'res' && a.length) results(pane, a, f); else if (tab === 'miss') missing(pane, miss); else if (tab === 'hard') hard(pane, x); else pane.appendChild(el('p', 'mut', 'Нәтиже әлі түскен жоқ.'));
+    body.append(bar, pane); if (tab === 'res' && a.length) results(pane, a, f, t); else if (tab === 'miss') missing(pane, miss); else if (tab === 'hard') hard(pane, x); else pane.appendChild(el('p', 'mut', 'Нәтиже әлі түскен жоқ.'));
     const g = el('div', 'g'), m = mine.find(y => y.tid === x.tid);
     if (m) { const b = el('button', null, 'Тест сілтемесін көшіру'); b.onclick = () => copy(b, m.url); g.appendChild(b); }
     const h = el('button', null, hid.has(x.tid) ? 'Қайта көрсету' : 'Тізімнен жасыру'); h.onclick = () => { hid.has(x.tid) ? hid.delete(x.tid) : hid.add(x.tid); set('juz40-hidden', [...hid]); draw(); }; g.appendChild(h); body.appendChild(g);
@@ -104,11 +104,12 @@ function test(x, f) {
   sm.onclick = () => { if (d.open) openT.delete(x.tid); else { tab = 'res'; openT.set(x.tid, tab); fill(); } };
   return d;
 }
-function results(P, a, f) {
-  const w = el('div', 'tw'), tb = el('table', 'res'), h = el('tr'), HD = ['№', 'Оқушы', 'Балл', '%', 'Уақыт', 'Талпыныс', 'Тапсырды']; HD.forEach(x => h.appendChild(el('th', null, x))); tb.appendChild(h);
-  a.forEach((r, i) => { const tr = el('tr', f && r.name.toLowerCase().includes(f) ? 'hit' : ''); [i + 1, r.name, `${r.score} / ${r.n}`, pct(r), Quiz.mmss(r.sec), r.attempt, date(r.ts)].forEach(x => tr.appendChild(el('td', null, x))); if (r.valid === false) tr.children[1].appendChild(el('div', 'bad', 'код өзгертілген')); tb.appendChild(tr); });
+function results(P, a, f, t) {
+  const SB = t && t.multi ? t.subs.map(L => [Quiz.SH[L], t.q.map((q, i) => i).filter(i => t.q[i].L === L)]) : [], sbs = r => SB.map(([, ix]) => `${ix.filter(i => r.ok[i]).length} / ${ix.length}`);
+  const w = el('div', 'tw'), tb = el('table', 'res'), h = el('tr'), HD = ['№', 'Оқушы', 'Балл', '%', ...SB.map(x => x[0]), 'Уақыт', 'Талпыныс', 'Тапсырды']; HD.forEach(x => h.appendChild(el('th', null, x))); tb.appendChild(h);
+  a.forEach((r, i) => { const tr = el('tr', f && r.name.toLowerCase().includes(f) ? 'hit' : ''); [i + 1, r.name, `${r.score} / ${r.n}`, pct(r), ...sbs(r), Quiz.mmss(r.sec), r.attempt, date(r.ts)].forEach(x => tr.appendChild(el('td', null, x))); if (r.valid === false) tr.children[1].appendChild(el('div', 'bad', 'код өзгертілген')); tb.appendChild(tr); });
   w.appendChild(tb); const g = el('div', 'g'), b = el('button', null, 'Кестені көшіру (Google Sheets, Excel)');
-  b.onclick = () => copy(b, [['№', 'Оқушы', 'Балл', 'Барлығы', '%', 'Уақыт', 'Талпыныс', 'Тапсырды'], ...a.map((r, i) => [i + 1, r.name.replace(/^[=+@-]/, "'$&"), r.score, r.n, pct(r), Quiz.mmss(r.sec), r.attempt, date(r.ts)])].map(x => x.join('\t')).join('\n')); g.appendChild(b); P.append(w, g);
+  b.onclick = () => copy(b, [['№', 'Оқушы', 'Балл', 'Барлығы', '%', ...SB.map(x => x[0]), 'Уақыт', 'Талпыныс', 'Тапсырды'], ...a.map((r, i) => [i + 1, r.name.replace(/^[=+@-]/, "'$&"), r.score, r.n, pct(r), ...sbs(r).map(x => x.split(' ')[0]), Quiz.mmss(r.sec), r.attempt, date(r.ts)])].map(x => x.join('\t')).join('\n')); g.appendChild(b); P.append(w, g);
 }
 function missing(P, m) { const o = el('ol', 'ms'); m.forEach(n => o.appendChild(el('li', null, n))); const g = el('div', 'g'), b = el('button', null, 'Тізімді көшіру'); b.onclick = () => copy(b, m.join('\n')); g.appendChild(b); P.append(o, g); }
 async function hard(P, {t, F}) {

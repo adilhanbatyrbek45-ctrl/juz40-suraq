@@ -5,6 +5,7 @@ const S = {W: ['Информатика', '#17404E', ''], H: ['Қазақстан
   S: ['Математикалық сауаттылық', '#0B7280', 'ms/'], G: ['Геометрия', '#007A6E', 'geom/', 'mixed'], E: ['География', '#00427B', 'geo/'], D: ['Дүниежүзі тарихы', '#B84A10', 'wh/'],
   A: ['Қазақ әдебиеті', '#80592A', 'adeb/'], K: ['Қазақ тілі', '#9C3750', 'kaz/'], L: ['Құқық негіздері', '#00625C', 'law/'], P: ['Физика', '#742F85', 'phys/', 'mixed'],
   R: ['Русский язык', '#46559A', 'rus/'], N: ['Ағылшын тілі', '#BE2D4E', 'eng/'], T: ['Русская литература', '#00625C', 'lit/']};
+const SH = {W: 'Инф', H: 'Тарих', M: 'Мат', B: 'Био', C: 'Хим', S: 'МСау', G: 'Геом', E: 'Гео', D: 'ДТ', A: 'Әдеб', K: 'ҚТіл', L: 'Құқ', P: 'Физ', R: 'Рус', N: 'Ағыл', T: 'Лит'};
 const te = new TextEncoder(), td = new TextDecoder(), sub = crypto.subtle;
 const cat = (...a) => { const o = new Uint8Array(a.reduce((s, x) => s + x.length, 0)); let p = 0; a.forEach(x => { o.set(x, p); p += x.length; }); return o; };
 const sha = async b => new Uint8Array(await sub.digest('SHA-256', b));
@@ -21,9 +22,10 @@ const unpackNames = b => { let s = ''; for (let i = 0; i < b.length; i++) s += b
 const parseNames = s => { const seen = new Set(); return String(s).split(/[\n;]+/).map(x => x.replace(/^[\s\d.)№•*–-]+/, '').replace(/\s+/g, ' ').trim().slice(0, 40)).filter(x => { const k = x.toLowerCase(); return x.length > 1 && !seen.has(k) && seen.add(k); }).slice(0, 100); };
 /* ---- тест сілтемесі: 1, белгілер, минут u16, уақыт u32, пән әрпі, саны, (апта, деңгей<<14|нөмір, кілт 9)…, мәтін (атауы, нөмір, куратор, кесте), [0, топ тізімі] ---- */
 async function encodeTest(master, ids, o) {
-  const L = ids[0][0], parts = [];
+  const L = ids.every(x => x[0] === ids[0][0]) ? ids[0][0] : '*', parts = [];          // '*' — бірнеше пән: әр сұрақтың алдында пән әрпі (1 байт)
   for (const id of ids) {
-    const m = /^([A-Z])(\d\d)-([ABC])-(\d+)$/.exec(id); if (!m || m[1] !== L) throw new Error('id');
+    const m = /^([A-Z])(\d\d)-([ABC])-(\d+)$/.exec(id); if (!m || !S[m[1]]) throw new Error('id');
+    if (L === '*') parts.push(Uint8Array.of(m[1].charCodeAt(0)));
     const n = 'ABC'.indexOf(m[3]) << 14 | +m[4];
     parts.push(Uint8Array.from([+m[2], n >> 8, n & 255]), (await hmac(master, te.encode('q:' + id))).slice(0, 9));
   }
@@ -33,10 +35,11 @@ async function encodeTest(master, ids, o) {
 async function decodeTest(code) {
   const b = ub64u(code); if (b[0] !== 1 || b.length < 22) throw new Error('code');
   const dv = new DataView(b.buffer), n = b[9], q = []; let p = 10;
-  for (let i = 0; i < n; i++, p += 12) { const v = dv.getUint16(p + 1), l = 'ABC'[v >> 14]; q.push({w: b[p], l, v, id: `${String.fromCharCode(b[8])}${String(b[p]).padStart(2, '0')}-${l}-${String(v & 16383).padStart(3, '0')}`, k: b.slice(p + 3, p + 12)}); }
+  const multi = b[8] === 42;
+  for (let i = 0; i < n; i++, p += 12) { const L = String.fromCharCode(multi ? b[p++] : b[8]); if (!S[L]) throw new Error('code'); const v = dv.getUint16(p + 1), l = 'ABC'[v >> 14]; q.push({L, w: b[p], l, v, id: `${L}${String(b[p]).padStart(2, '0')}-${l}-${String(v & 16383).padStart(3, '0')}`, k: b.slice(p + 3, p + 12)}); }
   const z = b.indexOf(0, p), [title, phone, curator, sheet] = td.decode(b.slice(p, z < 0 ? b.length : z)).split('\n'), names = z < 0 ? [] : unpackNames(b.slice(z + 1));
-  const letter = String.fromCharCode(b[8]); if (!S[letter] || !q.length) throw new Error('code');
-  return {shuffle: !!(b[1] & 1), answers: !!(b[1] & 2), min: dv.getUint16(2), ts: dv.getUint32(4), letter, subject: S[letter][0], color: S[letter][1], tex: S[letter][3] || '', q, title: title || '', phone: (phone || '').replace(/\D/g, ''), curator: curator || '', sheet: /^[\w-]{20,120}$/.test(sheet || '') ? sheet : '', names,
+  const subs = [...new Set(q.map(x => x.L))], letter = subs[0]; if (!q.length) throw new Error('code');
+  return {shuffle: !!(b[1] & 1), answers: !!(b[1] & 2), min: dv.getUint16(2), ts: dv.getUint32(4), letter, subs, multi: subs.length > 1, subject: subs.length > 1 ? subs.map(x => S[x][0]).join(' + ') : S[letter][0], color: subs.length > 1 ? '#17404E' : S[letter][1], tex: subs.some(x => S[x][3]) ? 'any' : '', q, title: title || '', phone: (phone || '').replace(/\D/g, ''), curator: curator || '', sheet: /^[\w-]{20,120}$/.test(sheet || '') ? sheet : '', names,
     tid: hex((await sha(b)).slice(0, 5)), rk: await sha(cat(b, te.encode('result')))};
 }
 /* ---- сұрақтарды жүктеу: пакет үлкен болса, тек керек бөліктері (Range) ---- */
@@ -58,9 +61,9 @@ async function loadPack(letter, w, qs, base) {
   }));
 }
 async function loadTest(t, base) {
-  const by = new Map(); t.q.forEach((q, i) => { if (!by.has(q.w)) by.set(q.w, []); by.get(q.w).push([q, i]); });
+  const by = new Map(); t.q.forEach((q, i) => { const k = q.L + q.w; if (!by.has(k)) by.set(k, []); by.get(k).push([q, i]); });
   const out = [];
-  await Promise.all([...by].map(async ([w, a]) => (await loadPack(t.letter, w, a.map(x => x[0]), base)).forEach((it, j) => { out[a[j][1]] = it; })));
+  await Promise.all([...by.values()].map(async a => (await loadPack(a[0][0].L, a[0][0].w, a.map(x => x[0]), base)).forEach((it, j) => { const L = a[j][0].L; out[a[j][1]] = Object.assign(it, {L, tx: S[L][3] || ''}); })));
   return out;
 }
 /* ---- нәтиже коды: JZ1.<тест 5, саны, талпыныс, секунд u16, уақыт u32, дұрыс биттері, аты, қол 5> ---- */
@@ -95,16 +98,16 @@ function text(node, src, tex, whole) {
   return node;
 }
 function question(it, t) {
-  const d = el('div', 'q'); d.appendChild(text(el('div', 'qt'), it.q, t.tex));
+  const d = el('div', 'q'); if (t && t.multi) d.appendChild(el('div', 'sbj', S[it.L][0])); d.appendChild(text(el('div', 'qt'), it.q, it.tx));
   if (it.code) d.appendChild(el('pre', 'code', it.code));
   if (it.tbl) { const w = el('div', 'tw'), tb = el('table'); it.tbl.forEach(r => { const tr = el('tr'); r.forEach(c => tr.appendChild(el('td', null, c))); tb.appendChild(tr); }); w.appendChild(tb); d.appendChild(w); }
   if (it.qa) d.appendChild(el('div', 'qt', it.qa));
   (it.img || []).forEach(s => { if (!/^data:image\//.test(s)) return; const im = el('img', 'fig'); im.src = s; im.alt = 'Сұрақтың суреті'; d.appendChild(im); });
   return d;
 }
-const option = (it, i, t) => text(el('span', 'ot' + (it.code ? ' mono' : '')), it.o[i], t.tex, t.tex === 'tex');
+const option = (it, i, t) => text(el('span', 'ot' + (it.code ? ' mono' : '')), it.o[i], it.tx, it.tx === 'tex');
 const phone = s => { let d = String(s || '').replace(/\D/g, ''); if (d.length === 11 && d[0] === '8') d = '7' + d.slice(1); if (d.length === 10 && d[0] === '7') d = '7' + d; return d; };
 const wa = (p, msg) => `https://wa.me/${p}?text=${encodeURIComponent(msg)}`;
 const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-return {parseNames, sheetId, callSheet, S, encodeTest, decodeTest, loadTest, encodeResult, decodeResult, el, text, question, option, phone, wa, mmss, hex, b64u, ub64u};
+return {SH, parseNames, sheetId, callSheet, S, encodeTest, decodeTest, loadTest, encodeResult, decodeResult, el, text, question, option, phone, wa, mmss, hex, b64u, ub64u};
 })();

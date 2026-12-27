@@ -77,6 +77,25 @@ const avail = L => topicMode() ? st.tp.reduce((s, t) => s + ((tpInfo(t) || {cnt:
 let sel = [];          // selected items in order
 let meta = null;       // {weeks, seed, cnt}
 let showAll = false;
+/* ---------- жинақ: бірнеше пәннен бір нұсқа ----------
+   parts — әр пәннің өз бөлігі {subj, items, weeks, eras, tps, seed, cnt}; sel мен meta солардан құралады (compose) */
+let combo = false, parts = [], cmotiv = 0;
+const isC = () => !!(meta && meta.parts);
+const sbOf = it => SUBJ[(it && it.sj) || (meta && meta.subj) || st.subj];
+const partOf = it => isC() ? meta.parts.find(p => p.subj === it.sj) : meta;
+const blocks = () => st.cmix !== 'mix';
+function compose() {
+  if (!parts.length) { sel = []; meta = null; return; }
+  if (parts.length === 1) { const p = parts[0]; sel = p.items.slice(); meta = {motiv: cmotiv, subj: p.subj, weeks: p.weeks, eras: p.eras, tps: p.tps, seed: p.seed, cnt: p.cnt}; return; }
+  const all = parts.flatMap(p => p.items), cnt = {A: 0, B: 0, C: 0}; all.forEach(i => cnt[i.l]++);
+  sel = blocks() ? all : shuffle(all, rng((parseInt(parts[0].seed) || 1) * 104729 + all.length));
+  meta = {motiv: cmotiv, parts, subj: 'inf', seed: [...new Set(parts.map(p => p.seed))].join('/'), cnt};
+}
+/* жинақтың атауы: long — апталармен бірге */
+function setName(long) {
+  if (!isC()) return `${SUBJ[meta.subj].name} · ${weeksLabel(meta.weeks, long)}`;
+  return parts.map(p => SUBJ[p.subj].name + (long ? ` (${weeksLabel(p.weeks, false, p)})` : '')).join(' + ');
+}
 
 /* ---------- helpers ---------- */
 const pad = n => String(n).padStart(2, '0');
@@ -123,12 +142,12 @@ function loadWeek(w) {
 }
 
 /* ---------- slide builders ---------- */
-function frame(subj) {
+function frame(subj, name) {          // name — жинақтың ортақ беттері үшін (бейтарап түс)
   const sb = SUBJ[subj || (meta && meta.subj) || st.subj];
   const s = el('div', 'slide' + (sb.cls ? ' ' + sb.cls : ''));
   const bg = el('img', 'bg'); bg.src = sb.cls ? `assets/bg_${sb.cls}.svg?v=5` : 'assets/bg.svg?v=5'; s.appendChild(bg);
   const h = el('div', 'hdr'), c = el('div', 'hcard'), sub = el('div', 'subj');
-  const ic = el('img'); ic.src = sb.icon; sub.append(ic, el('i'), el('span', null, sb.name));
+  const ic = el('img'); ic.src = sb.icon; sub.append(ic, el('i'), el('span', null, name || sb.name));
   c.append(sub, el('div', 'who', st.name.trim() || 'Куратор'));
   h.append(c, el('div', 'tag', st.tag.trim() || 'SMART'));
   const lg = el('img', 'logo'); lg.src = 'assets/logo.png';
@@ -136,10 +155,10 @@ function frame(subj) {
   return s;
 }
 function qSlide(item, n) {
-  const s = frame();
+  const s = frame(item.sj);
   const card = el('div', 'qcard');
   card.append(el('div', 'qn', `${n}-сұрақ`));
-  const isTex = SUBJ[(meta && meta.subj) || st.subj].tex;
+  const isTex = sbOf(item).tex;
   const qt = isTex ? tex(el('div', 'qt tex'), item.q) : el('div', 'qt', item.q);
   if (item.code) { const pre = el('pre', null, item.code); qt.appendChild(pre); }
   if (item.tbl) qt.appendChild(tblEl(item.tbl, 'qtbl'));
@@ -147,7 +166,7 @@ function qSlide(item, n) {
   if (item.img) { const row = el('div', 'qrow'); row.appendChild(qt); item.img.forEach(src => { const im = el('img', 'qfig'); im.src = src; row.appendChild(im); }); card.appendChild(row); }
   else card.appendChild(qt);
   const opts = el('div', item.code ? 'opts mono' : 'opts');
-  item.o.forEach((o, i) => { const r = el('div', 'opt'); r.append(el('b', null, 'ABCD'[i]), isTex ? tex(el('span', 'tex'), o, !SUBJ[(meta && meta.subj) || st.subj].mixed) : el('span', null, o)); opts.appendChild(r); });
+  item.o.forEach((o, i) => { const r = el('div', 'opt'); r.append(el('b', null, 'ABCD'[i]), isTex ? tex(el('span', 'tex'), o, !sbOf(item).mixed) : el('span', null, o)); opts.appendChild(r); });
   s.append(card, opts);
   return s;
 }
@@ -166,19 +185,20 @@ function fit(s) {          // place options under the card and shrink text if ne
     if (bottom + gap + opts.offsetHeight <= 1030) return;
   }
 }
-function weeksLabel(ws, long) {
-  if (meta && meta.tps && ws === meta.weeks) {
-    const all = SUBJ[meta.subj].topics();
-    if (meta.tps.length === all.length) return 'Барлық тақырыптар';
-    const names = meta.tps.map(t => all.find(x => x.n === t).title);
-    return meta.tps.length <= 3 ? names.join(', ') : `${meta.tps.length} тақырып`;
+function weeksLabel(ws, long, m = meta) {          // m — жинақтағы пән бөлігі не бүкіл нұсқа
+  const own = m && ws === m.weeks, WL = own ? SUBJ[m.subj].weeks() : WK();
+  if (own && m.tps) {
+    const all = SUBJ[m.subj].topics();
+    if (m.tps.length === all.length) return 'Барлық тақырыптар';
+    const names = m.tps.map(t => all.find(x => x.n === t).title);
+    return m.tps.length <= 3 ? names.join(', ') : `${m.tps.length} тақырып`;
   }
-  if (meta && meta.eras && meta.eras.length && ws === meta.weeks) {
-    const ER = SUBJ[meta.subj].eras(); const names = meta.eras.map(e => ER.find(x => x.n === e).title);
-    return meta.eras.length === ER.length ? 'Барлық дәуірлер' : names.join(', ');
+  if (own && m.eras && m.eras.length) {
+    const ER = SUBJ[m.subj].eras(); const names = m.eras.map(e => ER.find(x => x.n === e).title);
+    return m.eras.length === ER.length ? 'Барлық дәуірлер' : names.join(', ');
   }
-  if (ws.length === WK().length && ws.length > 1) return `Барлық ${ws.length} апта`;
-  if (ws.length === 1) { const W = WK().find(w => w.n === ws[0]); return `${ws[0]}-апта` + (long && W ? ` · ${W.title}` : ''); }
+  if (ws.length === WL.length && ws.length > 1) return `Барлық ${ws.length} апта`;
+  if (ws.length === 1) { const W = WL.find(w => w.n === ws[0]); return `${ws[0]}-апта` + (long && W ? ` · ${W.title}` : ''); }
   // compress ranges: 1-3, 5, 7-9
   const parts = []; let a = ws[0], b = ws[0];
   for (const w of ws.slice(1).concat([null])) {
@@ -188,20 +208,28 @@ function weeksLabel(ws, long) {
   return parts.join(', ') + '-апталар';
 }
 // one motivation slide, always the very last; its number is the page number in the full file
-const motiv = () => window.motivSlide ? [motivSlide(meta.motiv, SUBJ[meta.subj].cls, sel.length + keySlides(sel).length + 1)] : [];
-function swapMotiv() { meta.motiv = (meta.motiv + 1) % MOTIV_COUNT; render(); }
+const motiv = () => window.motivSlide ? [motivSlide(meta.motiv, isC() ? '' : SUBJ[meta.subj].cls, sel.length + keySlides(sel).length + 1)] : [];
+function swapMotiv() { meta.motiv = cmotiv = (meta.motiv + 1) % MOTIV_COUNT; render(); }
+function keyName() {          // жинақта: қай пән қай нөмірлерде
+  if (!isC()) return setName(true);
+  if (!blocks()) return parts.length > 3 ? parts.map(p => SUBJ[p.subj].short).join(' + ') : setName(false);
+  let n = 1;
+  const nm = p => parts.length > 6 ? Quiz.SH[p.items[0].id[0]] : parts.length > 3 ? SUBJ[p.subj].short : SUBJ[p.subj].name;          // тақырып бір жолға сыйсын
+  return parts.map(p => { const a = n; n += p.items.length; return `${nm(p)}: ${a}${p.items.length > 1 ? '–' + (n - 1) : ''}`; }).join(' · ');
+}
 function keySlides(list) {
   const out = [];
   for (let p = 0; p < list.length; p += 100) {
-    const s = frame(), part = list.slice(p, p + 100);
+    const s = isC() ? frame('inf', 'Аралас нұсқа') : frame(), part = list.slice(p, p + 100);
     const hd = el('div', 'akhead');
     hd.append(el('h2', null, 'Жауаптар кілті' + (list.length > 100 ? ` (${p / 100 + 1}/${Math.ceil(list.length / 100)})` : '')),
-      el('p', null, `${SUBJ[meta.subj].name} · ${weeksLabel(meta.weeks, true)} · ${list.length} сұрақ · A ${meta.cnt.A} / B ${meta.cnt.B} / C ${meta.cnt.C} · Нұсқа №${meta.seed}`));
+      el('p', null, `${keyName()} · ${list.length} сұрақ${isC() && parts.length > 4 ? '' : ` · A ${meta.cnt.A} / B ${meta.cnt.B} / C ${meta.cnt.C}`} · Нұсқа №${meta.seed}`));
+    if (isC() && parts.length > 8) hd.lastChild.style.cssText = 'font-size:17px;line-height:31px;white-space:nowrap';
     const g = el('div', 'akgrid');
-    const multi = meta.weeks.length > 1;
+    const multi = !isC() && meta.weeks.length > 1;
     part.forEach((it, i) => {
       const c = el('div', 'ak');
-      c.append(el('span', 'n', (p + i + 1) + '.'), el('span', 'l', 'ABCD'[it.a]), el('span', 'lv', multi ? `${it.l}·${it.w}` : it.l));
+      c.append(el('span', 'n', (p + i + 1) + '.'), el('span', 'l', 'ABCD'[it.a]), el('span', 'lv', isC() && !blocks() ? Quiz.SH[it.id[0]] : multi ? `${it.l}·${it.w}` : it.l));
       g.appendChild(c);
     });
     s.append(hd, g);
@@ -278,9 +306,10 @@ function bind() {
   ['nA', 'nB', 'nC'].forEach(k => $('#' + k).value = st[k]);
   document.querySelector(`input[name=ord][value=${st.ord}]`).checked = true;
   $('#seed').value = Math.floor(Math.random() * 9000) + 1000;
-  const reset = () => { sel = []; meta = null; $('#grid').innerHTML = ''; $('#dl').hidden = true; $('#summary').textContent = 'Апта мен сұрақ санын таңдап, «Сұрақтарды құрастыру» батырмасын бас.'; };
+  const reset = () => { if (combo) return; parts = []; sel = []; meta = null; $('#grid').innerHTML = ''; $('#dl').hidden = true; $('#summary').textContent = 'Апта мен сұрақ санын таңдап, «Сұрақтарды құрастыру» батырмасын бас.'; };
   window.onhashchange = () => route(reset);
   $('#back').onclick = () => { location.hash = ''; };
+  $('#cmHome').onclick = () => { if (combo) endCombo(); else { combo = true; parts = []; compose(); } home(); };
   document.querySelectorAll('#modeBar button').forEach(b => b.onclick = () => { st.mode = b.dataset.m; save(); fillWeeks(); });
   $('#wkAll').onclick = () => setAll(true);
   $('#wkNone').onclick = () => setAll(false);
@@ -346,8 +375,8 @@ async function build() {
   const r = rng(seed * 7919 + ws.reduce((s, w) => s * 31 + w, {hist: 11, bio: 13, chem: 17, msav: 19, geom: 23, geo: 29, wh: 31, adeb: 37, kaz: 41, law: 43, phys: 47, rus: 53, eng: 59, lit: 61}[st.subj] || 7));
   let pick = [];
   const tm = topicMode(), units = tm ? st.tp.slice() : ws;
-  const poolOf = (u, L) => tm ? ws.flatMap(w => bank(w).items.filter(i => i.tn === u && i.l === L).map(i => Object.assign({w}, i)))
-                             : bank(u).items.filter(i => i.l === L).map(i => Object.assign({w: u}, i));
+  const poolOf = (u, L) => tm ? ws.flatMap(w => bank(w).items.filter(i => i.tn === u && i.l === L).map(i => Object.assign({w, sj: st.subj}, i)))
+                             : bank(u).items.filter(i => i.l === L).map(i => Object.assign({w: u, sj: st.subj}, i));
   for (const [L, n] of [['A', st.nA], ['B', st.nB], ['C', st.nC]]) {
     // share n between weeks/topics as evenly as possible (units with fewer questions pass their rest on)
     const P = {}; units.forEach(u => P[u] = poolOf(u, L));
@@ -363,15 +392,17 @@ async function build() {
     pick = pick.concat(units.length > 1 ? shuffle(lv, r) : lv);
   }
   if (st.ord === 'mix') pick = shuffle(pick, r);
-  sel = pick; showAll = false;
+  showAll = false;
   const cnt = {A: 0, B: 0, C: 0}; pick.forEach(i => cnt[i.l]++);
-  meta = {motiv: Math.floor(Math.random() * (window.MOTIV_COUNT || 1)), subj: st.subj, weeks: ws, eras: eraMode() ? st.eras.slice() : null, tps: topicMode() ? st.tp.slice() : null, seed, cnt};
-  render();
+  const part = {subj: st.subj, items: pick, weeks: ws, eras: eraMode() ? st.eras.slice() : null, tps: topicMode() ? st.tp.slice() : null, seed, cnt}, at = parts.findIndex(p => p.subj === st.subj);
+  if (!combo) parts = [part]; else if (at < 0) parts.push(part); else parts[at] = part;
+  cmotiv = Math.floor(Math.random() * (window.MOTIV_COUNT || 1)); compose(); render(); return true;
 }
 function render() {
   const g = $('#grid'); g.innerHTML = '';
   $('#summary').innerHTML = '';
-  const b = el('b', null, SUBJ[meta.subj].name + ' · ' + weeksLabel(meta.weeks, true));
+  comboUI();
+  const b = el('b', null, setName(true));
   $('#summary').append(b, document.createTextNode(` — ${sel.length} сұрақ (A ${meta.cnt.A} · B ${meta.cnt.B} · C ${meta.cnt.C}) + жауаптар беті + 1 мотивация · Нұсқа №${meta.seed}`));
   const LIM = showAll ? sel.length : Math.min(sel.length, 60);
   sel.slice(0, LIM).forEach((it, i) => g.appendChild(thumb(qSlide(it, i + 1), it, i)));
@@ -388,14 +419,14 @@ function render() {
   });
   requestAnimationFrame(scaleThumbs);
   $('#dl').hidden = false;
-  const pn = $('.panel'); if (pn.scrollHeight > pn.clientHeight + 4) pn.scrollTo({top: $('#dl').offsetTop - pn.offsetTop - 70, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});   // жүктеу мен онлайн тест батырмалары бірден көрінсін
+  const pn = $('.panel'); if (pn.scrollHeight > pn.clientHeight + 4) pn.scrollTo({top: combo ? 0 : $('#dl').offsetTop - pn.offsetTop - 70, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});   // жүктеу мен онлайн тест батырмалары бірден көрінсін
 }
 function thumb(s, it, idx, label) {
   const t = el('div', 'thumb'), sc = el('div', 'sc');
   sc.appendChild(s); t.appendChild(sc);
   const m = el('div', 'meta');
   if (it) {
-    m.append(el('span', 'lv lvbg' + it.l, it.l), el('span', null, `${idx + 1}-сұрақ · ${it.w}-апта · ${it.t}`));
+    m.append(el('span', 'lv lvbg' + it.l, it.l), el('span', null, `${idx + 1}-сұрақ · ${isC() ? SUBJ[it.sj].short + ' · ' : ''}${it.w}-апта · ${it.t}`));
     const sw = el('button', null, '↻ ауыстыру'); sw.title = 'Осы апта мен деңгейдің басқа сұрағына ауыстыру';
     sw.onclick = () => swap(idx);
     m.append(el('span', 'ans', 'Жауап: ' + 'ABCD'[it.a]), sw);
@@ -414,17 +445,19 @@ window.addEventListener('resize', () => sel.length && scaleThumbs());
 function swap(i) {
   const cur = sel[i];
   const used = new Set(sel.map(x => x.id));
-  const pool = bank(cur.w, meta.subj).items.filter(x => x.l === cur.l && !used.has(x.id) && (!meta.tps || x.tn === cur.tn));
+  const P = partOf(cur), pool = bank(cur.w, cur.sj).items.filter(x => x.l === cur.l && !used.has(x.id) && (!P.tps || x.tn === cur.tn));
   if (!pool.length) { alert('Бұл апта мен деңгейде бос сұрақ қалмады.'); return; }
-  const ug = new Set(sel.filter((x, j) => j !== i && x.w === cur.w && x.g).map(x => x.g)), fresh = pool.filter(x => !x.g || !ug.has(x.g) && x.g !== cur.g);
+  const ug = new Set(sel.filter((x, j) => j !== i && x.w === cur.w && x.sj === cur.sj && x.g).map(x => x.g)), fresh = pool.filter(x => !x.g || !ug.has(x.g) && x.g !== cur.g);
   if (fresh.length) pool.splice(0, pool.length, ...fresh);
-  sel[i] = Object.assign({w: cur.w}, pool[Math.floor(Math.random() * pool.length)]);
+  sel[i] = Object.assign({w: cur.w, sj: cur.sj}, pool[Math.floor(Math.random() * pool.length)]);
+  const pt = parts.find(p => p.subj === cur.sj); pt.items[pt.items.indexOf(cur)] = sel[i]; if (!String(pt.seed).endsWith('*')) pt.seed += '*';
   if (!String(meta.seed).endsWith('*')) meta.seed = meta.seed + '*';     // selection no longer reproducible by seed alone
   render();
 }
 function fileTag() {
+  if (isC()) return `JUZ40_Аралас_${parts.map(p => SUBJ[p.subj].short.replace(/ /g, '')).join('+')}_${(st.name || 'Куратор').trim().replace(/\s+/g, '_')}_${sel.length}сұрақ`;
   const ws = meta.weeks;
-  let w = ws.length === WK().length && ws.length > 1 ? 'барлық-апта' : ws.length === 1 ? `${pad(ws[0])}-апта` : `апталар-${weeksLabel(ws.slice()).replace('-апталар', '').replace(/, /g, '_').replace(/–/g, '-')}`;
+  let w = ws.length === SUBJ[meta.subj].weeks().length && ws.length > 1 ? 'барлық-апта' : ws.length === 1 ? `${pad(ws[0])}-апта` : `апталар-${weeksLabel(ws.slice()).replace('-апталар', '').replace(/, /g, '_').replace(/–/g, '-')}`;
   if (meta.eras) w = meta.eras.length === SUBJ[meta.subj].eras().length ? 'барлық-дәуір' : 'дәуір-' + meta.eras.join('_');
   if (meta.tps) w = meta.tps.length === SUBJ[meta.subj].topics().length ? 'барлық-тақырып' : 'тақырып-' + (meta.tps.length > 6 ? meta.tps.length : meta.tps.join('_'));
   return `JUZ40_${SUBJ[meta.subj].short}_${w}_${(st.name || 'Куратор').trim().replace(/\s+/g, '_')}_${sel.length}сұрақ`;
@@ -486,7 +519,7 @@ async function downloadPdf(q, a) {
       if (pptx) {
         const sl = doc.addSlide();
         sl.addImage({data: img, x: 0, y: 0, w: 13.333, h: 7.5});
-        if (i < nQ) { const it = sel[i]; sl.addNotes(`${i + 1}-сұрақ · Дұрыс жауап: ${'ABCD'[it.a]}  (${it.w}-апта · ${it.l}-деңгей)`); }
+        if (i < nQ) { const it = sel[i]; sl.addNotes(`${i + 1}-сұрақ · Дұрыс жауап: ${'ABCD'[it.a]}  (${isC() ? SUBJ[it.sj].name + ' · ' : ''}${it.w}-апта · ${it.l}-деңгей)`); }
       } else {
         if (i) doc.addPage([1920, 1080], 'landscape');
         doc.addImage(img, 'JPEG', 0, 0, 1920, 1080, undefined, 'FAST');
@@ -506,8 +539,8 @@ async function downloadPdf(q, a) {
   }
 }
 function txt() {
-  const lines = [`JUZ40 · ${SUBJ[meta.subj].name} · ${weeksLabel(meta.weeks, true)}`, `Куратор: ${st.name || '—'}`, `Сұрақ саны: ${sel.length} (A ${meta.cnt.A} · B ${meta.cnt.B} · C ${meta.cnt.C}) · Нұсқа №${meta.seed}`, '',
-    ...sel.map((it, i) => `${i + 1}. ${'ABCD'[it.a]}    (${it.w}-апта · ${it.l}-деңгей · ${it.id})`)];
+  const lines = [`JUZ40 · ${setName(true)}`, `Куратор: ${st.name || '—'}`, `Сұрақ саны: ${sel.length} (A ${meta.cnt.A} · B ${meta.cnt.B} · C ${meta.cnt.C}) · Нұсқа №${meta.seed}`, '',
+    ...sel.map((it, i) => `${i + 1}. ${'ABCD'[it.a]}    (${isC() ? SUBJ[it.sj].name + ' · ' : ''}${it.w}-апта · ${it.l}-деңгей · ${it.id})`)];
   const b = new Blob([lines.join('\r\n')], {type: 'text/plain;charset=utf-8'});
   const a = document.createElement('a'); a.href = URL.createObjectURL(b);
   a.download = fileTag() + '_жауаптар.txt'; a.click();
@@ -526,9 +559,9 @@ const EXP = {
 function saveBlob(b, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
 function exportTo(k) {
   if (busy || !sel.length || !window.JExport) return;
-  const E = EXP[k], sb = SUBJ[meta.subj];
-  const pool = it => bank(it.w, meta.subj).items.filter(x => x.l === it.l && (!meta.tps || x.tn === it.tn)).map(x => Object.assign({w: it.w}, x));
-  const R = JExport.prepare(sel, pool, {tex: sb.tex, mixed: sb.mixed}, k, E.max);
+  const E = EXP[k], anyTex = sel.some(it => sbOf(it).tex);
+  const pool = it => bank(it.w, it.sj).items.filter(x => x.l === it.l && (!partOf(it).tps || x.tn === it.tn)).map(x => Object.assign({w: it.w, sj: it.sj}, x));
+  const R = JExport.prepare(sel, pool, it => ({tex: sbOf(it).tex, mixed: sbOf(it).mixed, sec: isC() && blocks() ? SUBJ[it.sj].name : ''}), k, E.max);
   const box = $('#exBody'); box.innerHTML = '';
   box.appendChild(el('h3', null, `${E.name}: ${R.items.length} сұрақ`));
   if (!R.items.length) { box.appendChild(el('p', 'exw', 'Таңдалған сұрақтардың ешқайсысы бұл сервиске сәйкес келмеді.')); $('#exDlg').showModal(); return; }
@@ -539,7 +572,7 @@ function exportTo(k) {
   const ol = el('ol'), row = el('div', 'exrow');
   const link = (t, h) => { const a = el('a', 'exb', t); a.href = h; a.target = '_blank'; a.rel = 'noopener'; return a; };
   if (k === 'forms') {
-    const title = `${sb.name} · ${weeksLabel(meta.weeks, true)}${st.name.trim() ? ' · ' + st.name.trim() : ''}`;
+    const title = `${setName(!isC())}${st.name.trim() ? ' · ' + st.name.trim() : ''}`;
     const code = JExport.forms(R.items, title, `JUZ40 · ${R.items.length} сұрақ · Нұсқа №${meta.seed}`);
     ['<b>«Кодты көшіру»</b> батырмасын бас.', '<b>script.new</b> бетін аш (Google аккаунтыңмен). Ондағы бар мәтінді өшіріп, кодты қой: <b>Ctrl+A → Ctrl+V</b>.', 'Сақта (<b>Ctrl+S</b>), сосын жоғарыдағы <b>▶ Run (Выполнить)</b> бас.', 'Бірінші рет рұқсат сұрайды: аккаунтыңды таңда. «Google hasn’t verified this app» шықса — <b>Advanced (Дополнительные) → Go to…</b>. Бұл — өз аккаунтыңдағы өз скриптің.', 'Төменгі журналда <b>оқушыларға сілтеме</b> мен өңдеу сілтемесі шығады.'].forEach(x => { const li = el('li'); li.innerHTML = x; ol.appendChild(li); });
     const cp = el('button', 'exb main', '1. Кодты көшіру');
@@ -560,7 +593,7 @@ function exportTo(k) {
     warn.push(E.note);
   }
   if (k !== 'forms' && R.items.some(x => /[‹＆]/.test(x.q + x.o.join('')))) warn.push('HTML тегтері ‹p› түрінде жазылды: сервис <p> жазбасын нағыз код деп қабылдап, қате береді.');
-  if (sb.tex) warn.push('Формулалар қарапайым мәтінге айналдырылды: x², √5, (x + 1)/2.');
+  if (anyTex) warn.push('Формулалар қарапайым мәтінге айналдырылды: x², √5, (x + 1)/2.');
   box.append(ol, row); warn.forEach(w => box.appendChild(el('p', 'exw', w)));
   $('#exDlg').showModal();
 }
@@ -568,14 +601,14 @@ function exportTo(k) {
 /* ---------- онлайн тест сілтемесі (assets/quiz.js, test.html) ---------- */
 function onlineTest() {
   if (busy || !sel.length) return;
-  const box = $('#exBody'), sb = SUBJ[meta.subj]; box.innerHTML = '';
-  const its = sel.slice(0, 100);
-  box.append(el('h3', null, `Онлайн тест: ${its.length} сұрақ`), el('p', 'exw', 'Оқушы сілтемені телефоннан ашады, құпиясөз керек емес. Оған тек осы тесттің сұрақтары ашылады.' + (sel.length > 100 ? ' Бір сілтемеге ең көбі 100 сұрақ сыяды, алғашқы 100-і алынды.' : '')));
+  const box = $('#exBody'); box.innerHTML = '';
+  const its = sel.slice(0, 120), defT = () => isC() ? setName(false) : SUBJ[meta.subj].name;
+  box.append(el('h3', null, `Онлайн тест: ${its.length} сұрақ`), el('p', 'exw', 'Оқушы сілтемені телефоннан ашады, құпиясөз керек емес. Оған тек осы тесттің сұрақтары ашылады.' + (sel.length > 120 ? ' Бір сілтемеге ең көбі 120 сұрақ сыяды, алғашқы 120-сы алынды.' : '')));
   const f = el('form', 'olf');
   const inp = (lab, type, val, ph) => { const l = el('label', null, lab), i = el('input'); i.type = type; i.value = val; if (ph) i.placeholder = ph; l.appendChild(i); f.appendChild(l); return i; };
-  const title = inp('Тест атауы', 'text', `${sb.name} · ${weeksLabel(meta.weeks, true)}`); title.maxLength = 70;
+  const title = inp('Тест атауы', 'text', isC() ? (setName(true).length <= 70 ? setName(true) : setName(false).slice(0, 70)) : setName(true)); title.maxLength = 70;
   const ph = inp('Сенің WhatsApp нөмірің (нәтиже осында келеді)', 'tel', st.wa || '', '8 707 123 45 67');
-  const min = inp('Уақыт, минут (0 — шектеусіз)', 'number', Math.max(5, Math.ceil(its.length * (sb.tex || meta.subj === 'msav' ? 2 : 1) / 5) * 5)); min.min = 0; min.max = 600;
+  const min = inp('Уақыт, минут (0 — шектеусіз)', 'number', Math.max(5, Math.ceil(its.reduce((s, it) => s + (sbOf(it).tex || it.sj === 'msav' ? 2 : 1), 0) / 5) * 5)); min.min = 0; min.max = 600;
   const chk = (lab, on) => { const l = el('label', 'olc'), i = el('input'); i.type = 'checkbox'; i.checked = on; l.append(i, document.createTextNode(lab)); f.appendChild(l); return i; };
   /* аты-жөн: өзі жазады немесе топ тізімінен таңдайды; топтар осы браузерде сақталады */
   let groups = []; try { groups = JSON.parse(localStorage.getItem('juz40-groups')) || []; } catch (x) {}
@@ -612,8 +645,8 @@ function onlineTest() {
       if (got.some((g, i) => g.q !== its[i].q || g.a !== its[i].a || g.o.join() !== its[i].o.join())) throw new Error('stale');
       const url = new URL('test.html', location.href.split('#')[0]).href.split('?')[0] + '#' + code;
       let all = []; try { all = JSON.parse(localStorage.getItem('juz40-tests')) || []; } catch (x) {}
-      all.unshift({title: title.value.trim() || sb.name, url, ts: t.ts, n: its.length}); localStorage.setItem('juz40-tests', JSON.stringify(all.slice(0, 100)));
-      const msg = `📝 ${title.value.trim() || sb.name}\n${its.length} сұрақ${t.min ? `, ${t.min} минут` : ''}. Сілтемені ашып, ${names.length ? 'тізімнен өзіңді тауып' : 'аты-жөніңді жазып'}, бастай берсең болады 😊${sid ? '' : ' Біткен соң нәтижеңді маған жібере салсаң, жақсы болар еді.'}\n\n${url}`;
+      all.unshift({title: title.value.trim() || defT(), url, ts: t.ts, n: its.length}); localStorage.setItem('juz40-tests', JSON.stringify(all.slice(0, 100)));
+      const msg = `📝 ${title.value.trim() || defT()}\n${its.length} сұрақ${t.min ? `, ${t.min} минут` : ''}. Сілтемені ашып, ${names.length ? 'тізімнен өзіңді тауып' : 'аты-жөніңді жазып'}, бастай берсең болады 😊${sid ? '' : ' Біткен соң нәтижеңді маған жібере салсаң, жақсы болар еді.'}\n\n${url}`;
       f.remove(); const row = el('div', 'exrow'), link = (x, h) => { const a = el('a', 'exb', x); a.href = h; a.target = '_blank'; a.rel = 'noopener'; return a; };
       const cp = el('button', 'exb main', 'Хабарламаны көшіру'); cp.onclick = async () => { try { await navigator.clipboard.writeText(msg); } catch (x) { const a = el('textarea'); a.value = msg; box.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); } cp.textContent = 'Көшірілді ✓'; };
       row.append(cp, link('WhatsApp-қа жіберу', Quiz.wa('', msg)), link('Өзім көріп шығу', url));
@@ -626,40 +659,39 @@ function onlineTest() {
 
 /* ---------- Кураторға көмекші: A4 pages with explanations ---------- */
 const HP_W = 1240, HP_H = 1754, HP_BODY = 1754 - 2 * 70;
-function hpText(node, src) { return S_tex() ? tex(node, src) : (node.textContent = src, node); }
-function S_tex() { return !!SUBJ[meta.subj].tex; }
+function hpText(node, src, it) { return sbOf(it).tex ? tex(node, src) : (node.textContent = src, node); }
 function hpOpt(it, i) {
   const ok = i === it.a, r = el('div', 'hopt' + (ok ? ' ok' : ''));
   r.appendChild(el('b', null, 'ABCD'[i]));
   const body = el('div', 'hob');
-  const t = el('span', 'hot'); S_tex() ? tex(t, it.o[i], !SUBJ[meta.subj].mixed) : (t.textContent = it.o[i]);
+  const t = el('span', 'hot'); sbOf(it).tex ? tex(t, it.o[i], !sbOf(it).mixed) : (t.textContent = it.o[i]);
   body.appendChild(t);
   if (ok) body.appendChild(el('em', 'hok', ' ✓ дұрыс жауап'));
   const note = it.n && it.n[i];
-  if (note) { const nn = el('div', 'hnote'); hpText(nn, note); body.appendChild(nn); }
+  if (note) { const nn = el('div', 'hnote'); hpText(nn, note, it); body.appendChild(nn); }
   r.appendChild(body);
   return r;
 }
 function hpBlock(it, n) {
   const b = el('div', 'hq');
   const h = el('div', 'hqh');
-  h.append(el('span', 'hn', n + '.'), el('span', 'hlv lvbg' + it.l, it.l), el('span', 'hmeta', `${it.w}-апта · ${it.t}` + (it.s ? ` · Оқулық: ${it.s}` : '')));
+  h.append(el('span', 'hn', n + '.'), el('span', 'hlv lvbg' + it.l, it.l), el('span', 'hmeta', `${isC() ? SUBJ[it.sj].name + ' · ' : ''}${it.w}-апта · ${it.t}` + (it.s ? ` · Оқулық: ${it.s}` : '')));
   b.appendChild(h);
-  const q = el('div', 'hqt'); hpText(q, it.q); b.appendChild(q);
+  const q = el('div', 'hqt'); hpText(q, it.q, it); b.appendChild(q);
   if (it.tbl) b.appendChild(tblEl(it.tbl, 'htbl'));
   if (it.qa) b.appendChild(el('div', 'hqt', it.qa));
   if (it.img) it.img.forEach(src => { const im = el('img', 'hfig'); im.src = src; b.appendChild(im); });
   if (it.code) b.appendChild(el('pre', 'hcode', it.code));
   const os = el('div', 'hopts'); it.o.forEach((_, i) => os.appendChild(hpOpt(it, i))); b.appendChild(os);
-  if (it.e) { const e = el('div', 'hex'); e.appendChild(el('b', null, (S_tex() || SUBJ[meta.subj].ftex) ? 'Шешуі: ' : 'Түсіндірме: ')); const sp = el('span'); hpText(sp, it.e); e.appendChild(sp); b.appendChild(e); }
+  if (it.e) { const e = el('div', 'hex'); e.appendChild(el('b', null, (sbOf(it).tex || sbOf(it).ftex) ? 'Шешуі: ' : 'Түсіндірме: ')); const sp = el('span'); hpText(sp, it.e, it); e.appendChild(sp); b.appendChild(e); }
   if (it.f) { const f = el('div', 'hfx'); f.appendChild(el('b', null, 'Формула: ')); const sp = el('span'); tex(sp, it.f, true); f.appendChild(sp); b.appendChild(f); }
   if (!it.e && !it.f && !(it.n && it.n.some(Boolean))) b.appendChild(el('div', 'hex mute', 'Бұл сұраққа түсіндірме әзірге қосылмаған.'));
   return b;
 }
-function hpPage(num) {
-  const pg = el('div', 'hpage' + (SUBJ[meta.subj].cls ? ' ' + SUBJ[meta.subj].cls : ''));
+function hpPage(num, it) {
+  const cls = sbOf(it).cls, pg = el('div', 'hpage' + (cls ? ' ' + cls : ''));
   const top = el('div', 'hptop');
-  top.append(el('b', null, 'Кураторға көмекші'), el('span', null, `${SUBJ[meta.subj].name} · ${weeksLabel(meta.weeks, true)} · Нұсқа №${meta.seed} · ${(st.name || 'Куратор').trim()}`));
+  top.append(el('b', null, 'Кураторға көмекші'), el('span', null, `${isC() ? (blocks() ? SUBJ[it.sj].name + ' · ' + weeksLabel(partOf(it).weeks, true, partOf(it)) : setName(false)) : setName(true)} · Нұсқа №${meta.seed} · ${(st.name || 'Куратор').trim()}`));
   const body = el('div', 'hpbody'), foot = el('div', 'hpfoot', 'JUZ40 · ' + num + '-бет');
   pg.append(top, body, foot);
   return pg;
@@ -670,14 +702,15 @@ async function buildHelper() {
   await document.fonts.ready;
   const imgs = sel.flatMap(it => it.img || []);
   await Promise.all(imgs.map(src => new Promise(r => { const im = new Image(); im.onload = im.onerror = r; im.src = src; })));
-  let n = 1, pg = hpPage(n); P.appendChild(pg);
+  let n = 1, pg = hpPage(n, sel[0]); P.appendChild(pg);
   let body = pg.querySelector('.hpbody');
   sel.forEach((it, i) => {
     const b = hpBlock(it, i + 1);
+    if (isC() && blocks() && i && sel[i - 1].sj !== it.sj) { pg = hpPage(++n, it); P.appendChild(pg); body = pg.querySelector('.hpbody'); }   // әр пән жаңа беттен
     body.appendChild(b);
     if (body.scrollHeight > body.clientHeight + 1 && body.children.length > 1) {
       body.removeChild(b);
-      pg = hpPage(++n); P.appendChild(pg); body = pg.querySelector('.hpbody'); body.appendChild(b);
+      pg = hpPage(++n, it); P.appendChild(pg); body = pg.querySelector('.hpbody'); body.appendChild(b);
     }
   });
   return [...P.querySelectorAll('.hpage')];
@@ -710,14 +743,53 @@ async function downloadHelper() {
   }
 }
 
+/* ---------- жинақ панелі ---------- */
+const keepPart = () => parts.find(p => p.subj === st.subj) || parts[0];
+function endCombo() { combo = false; if (parts.length > 1) parts = [keepPart()]; compose(); }
+function clearGrid(msg) { $('#grid').innerHTML = ''; $('#dl').hidden = true; $('#summary').textContent = msg; }
+function redo() { compose(); if (sel.length) render(); else { clearGrid('Апта мен сұрақ санын таңдап, батырманы бас.'); comboUI(); } }
+function pickSubj() {
+  const box = $('#exBody'); box.innerHTML = ''; box.append(el('h3', null, 'Қай пәнді қосасың?'), el('p', 'exw', 'Пәнді таңдаған соң оның апталары мен сұрақ санын бөлек белгілейсің.'));
+  const g = el('div', 'cmpick');
+  HOME.filter(([k]) => SUBJ[k]).forEach(([k, name, ic]) => { const p = parts.find(x => x.subj === k), b = el('button', p ? 'has' : ''); b.type = 'button'; b.append(el('i', null, ic), el('span', null, name)); if (p) b.appendChild(el('small', null, `✓ ${p.items.length}`)); b.onclick = () => { $('#exDlg').close(); location.hash = k; }; g.appendChild(b); });
+  box.appendChild(g); $('#exDlg').showModal();
+}
+function comboUI() {
+  const B = $('#combo'); B.innerHTML = ''; B.classList.toggle('on', combo);
+  const has = parts.find(p => p.subj === st.subj);
+  $('#go').textContent = !combo ? 'Сұрақтарды құрастыру' : has ? 'Осы пәнді жаңарту' : 'Жинаққа қосу';
+  if (!combo) {
+    const b = el('button', 'cmadd', '＋ Басқа пәнмен біріктіру'); b.type = 'button';
+    b.onclick = async () => { combo = true; if (!parts.length && !(await build())) { combo = false; comboUI(); return; } comboUI(); pickSubj(); };
+    B.appendChild(b); return;
+  }
+  const n = parts.reduce((s, p) => s + p.items.length, 0);
+  B.appendChild(el('b', null, parts.length ? `Жинақ: ${parts.length} пән · ${n} сұрақ` : 'Жинақ әзірге бос'));
+  parts.forEach(p => {
+    const r = el('div', 'cmrow' + (p.subj === st.subj ? ' cur' : '')), a = el('button', 'cmgo'), x = el('button', 'cmx', '✕'); a.type = x.type = 'button';
+    a.append(el('span', null, SUBJ[p.subj].name), el('small', null, `${weeksLabel(p.weeks, false, p)} · ${p.items.length} сұрақ`)); a.title = 'Осы пәннің баптауын ашу'; a.onclick = () => { location.hash = p.subj; };
+    x.title = 'Жинақтан алып тастау'; x.setAttribute('aria-label', SUBJ[p.subj].name + ' пәнін жинақтан алып тастау'); x.onclick = () => { parts = parts.filter(y => y !== p); redo(); };
+    r.append(a, x); B.appendChild(r);
+  });
+  if (!has) B.appendChild(el('div', 'cmnew', `${S().name}: апталар мен сұрақ санын таңдап, «Жинаққа қосу» бас.`));
+  if (parts.length > 1) {
+    const s = el('div', 'seg'); [['blk', 'Пән-пәнімен'], ['mix', 'Бәрін араластыру']].forEach(([v, t]) => { const l = el('label'), i = el('input'); i.type = 'radio'; i.name = 'cmix'; i.checked = (v === 'mix') === !blocks(); i.onchange = () => { st.cmix = v; save(); redo(); }; l.append(i, document.createTextNode(' ' + t)); s.appendChild(l); }); B.appendChild(s);
+  }
+  const f = el('div', 'cmft'), a = el('button', 'cmadd', '＋ Пән қосу'), c = el('button', 'cmend', 'Біріктіруді тоқтату'); a.type = c.type = 'button'; a.onclick = pickSubj;
+  c.onclick = () => { if (parts.length > 1 && !confirm(`Жинақ тарайды, тек «${SUBJ[keepPart().subj].name}» пәнінің сұрақтары қалады. Тоқтатамыз ба?`)) return; endCombo(); redo(); };
+  f.append(a, c); B.appendChild(f);
+}
+
 function home() {
+  $('#cmHome').textContent = combo ? 'Біріктіруді тоқтату' : '＋ Бірнеше пәнді біріктіру'; $('#cmHome').classList.toggle('on', combo);
+  $('#cmHint').textContent = !combo ? '' : parts.length ? `Жинақта: ${parts.map(p => `${SUBJ[p.subj].name} (${p.items.length})`).join(', ')}. Келесі пәнді таңда.` : 'Біріктіру режимі: алдымен бірінші пәнді таңда, сосын басқаларын қосасың.';
   const g = $('#subjGrid'); g.innerHTML = '';
   HOME.forEach(([k, name, ic]) => {
     const ok = !!SUBJ[k];
     const c = el(ok ? 'a' : 'div', 'sc-card ' + (ok ? 'on c-' + k : 'off'));
     if (ok) c.href = '#' + k;
     const wk = ok && SUBJ[k].weeks() ? SUBJ[k].weeks().filter(x => !x.soon).length : 0;
-    c.append(el('i', null, ic), el('b', null, name), el('small', null, ok ? `${wk} апта · сұрақ слайдтары` : 'Жақында'));
+    c.append(el('i', null, ic), el('b', null, name), el('small', null, ok ? (combo && parts.some(p => p.subj === k) ? `✓ жинақта ${parts.find(p => p.subj === k).items.length} сұрақ` : `${wk} апта · сұрақ слайдтары`) : 'Жақында'));
     g.appendChild(c);
   });
 }
@@ -742,7 +814,9 @@ function route(onChange) {
   document.body.classList.toggle('t-lit', on && k === 'lit');
   if (!on) { home(); $('#subTitle').textContent = 'Пәнді таңда'; return; }
   if (st.subj !== k && onChange) onChange();
-  st.subj = k; if (!st.wk[k]) st.wk[k] = [1]; save(); fillWeeks();
+  st.subj = k; if (!st.wk[k]) st.wk[k] = [1];
+  const cp = combo && parts.find(p => p.subj === k); if (cp) ['A', 'B', 'C'].forEach(L => { st['n' + L] = cp.cnt[L]; $('#n' + L).value = cp.cnt[L]; });   // жинақтағы пәннің сақталған саны
+  save(); fillWeeks(); comboUI();
   window.scrollTo(0, 0);
 }
 gate().then(() => { bind(); route(); });
