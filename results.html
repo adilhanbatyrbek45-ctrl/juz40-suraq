@@ -7,11 +7,17 @@
 <title>JUZ40 · Тест нәтижелері</title>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/lib/katex/katex.min.css">
-<link rel="stylesheet" href="assets/test.css?v=2">
+<link rel="stylesheet" href="assets/test.css?v=3">
 <style>
 main{max-width:960px}#sheet{scroll-margin-top:72px}summary{font-weight:600;cursor:pointer;color:var(--c);padding:6px 0}.stp{padding-left:22px;font-size:16px}.stp li{margin-bottom:8px}.stp a{color:var(--c)}textarea{width:100%;font:inherit;font-size:15px;padding:12px;border:1.5px solid #9FB1B7;border-radius:12px;min-height:130px;resize:vertical;color:inherit}
 .g{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}.res{width:100%;font-size:16px}.res th{text-align:left;font-size:14px;color:var(--mut);padding:8px 10px;border-bottom:2px solid var(--line)}.res td{border:0;border-bottom:1px solid var(--line);padding:10px;font-variant-numeric:tabular-nums}.res td:nth-child(2){font-weight:600;min-width:150px}
 .bad{color:var(--no);font-size:14px;font-weight:600}.hq{display:flex;gap:14px;margin-bottom:10px}.hq>b{flex:0 0 64px;color:var(--no);font-size:20px;line-height:1.2}.hq>b small{display:block;font-size:13px;color:var(--mut)}.hq .qt{font-size:17px}.tl{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.tl:last-child{border:0}.tl div{min-width:0}.tl small{display:block;color:var(--mut)}.tl button{flex:none;min-height:44px;padding:8px 14px;font-size:15px}
+#tools{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 14px}#tools .fl{margin:0}#tools input{flex:1 1 220px;width:auto;padding:9px 14px;min-height:44px;font-size:16px}
+.gr{margin-bottom:12px}.gr>summary{display:flex;align-items:center;gap:12px;font-size:18px;padding:12px 4px;list-style:none}.gr>summary b{flex:1}.gr>summary .mut{font-weight:500}summary::-webkit-details-marker{display:none}
+.gr>summary:before,.ts>summary:before{content:"";flex:none;width:8px;height:8px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .15s}.gr[open]>summary:before,.ts[open]>summary:before{transform:rotate(45deg)}
+.ts{background:#fff;border:1px solid var(--line);border-radius:14px;margin-bottom:8px}.ts>summary{display:flex;align-items:center;gap:14px;padding:13px 16px;list-style:none;color:var(--ink);min-height:62px}.ts[open]>summary{border-bottom:1px solid var(--line)}.tn{flex:1;min-width:0}.tn b{display:block;line-height:1.3;overflow-wrap:anywhere}.tn small{color:var(--mut);font-weight:500;font-size:14px}
+.av{flex:none;font-weight:700;font-size:17px;border-radius:10px;padding:6px 11px;min-width:58px;text-align:center}.av.hi{background:var(--okb);color:var(--ok)}.av.md{background:#FFF3D6;color:#7A5200}.av.lo{background:var(--nob);color:var(--no)}.av.no{background:var(--bg);color:var(--mut)}
+.tb{padding:16px}.fl{flex-wrap:wrap}.tb .hq{padding:14px 0;margin:0;border-bottom:1px solid var(--line)}.tb .g button{min-height:44px;padding:8px 14px;font-size:15px}.ms{margin:0;padding-left:28px;columns:220px 3;font-size:16px}.ms li{margin-bottom:5px}.hit td{background:#FFF8E6}.lnk{border:0;background:none;min-height:44px;font-size:15px;text-decoration:underline;margin:4px auto}.add{margin-top:24px}.add[open] summary{margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -19,12 +25,15 @@ main{max-width:960px}#sheet{scroll-margin-top:72px}summary{font-weight:600;curso
 <main>
   <h1>Тест нәтижелері</h1>
   <div class="card" id="sheet"></div>
+  <div id="tools" hidden>
+    <div class="fl" id="mode" role="group" aria-label="Топтау"><button data-m="day">Күні бойынша</button><button data-m="subj">Пән мен тақырып бойынша</button></div>
+    <input type="text" id="find" placeholder="Оқушы не тақырып іздеу" aria-label="Оқушы не тақырып іздеу">
+  </div>
   <div id="out"></div>
-  <h2>WhatsApp хабарламаларын қосу</h2>
-  <p class="mut">Кестесіз келген нәтижелер үшін: хабарламаларды осында қой, біреуін де, бүкіл топ чатын да болады. Бет кодтарды өзі тауып алады.</p>
-  <div class="card"><label for="in">Хабарламалар</label><textarea id="in" placeholder="JZ1.… коды бар хабарламаларды қой"></textarea>
-    <div class="g"><button class="main" id="go">Кестеге қосу</button><button id="clr">Кестені тазалау</button></div><p class="err" id="er" role="status"></p></div>
-  <h2>Менің тесттерім</h2><div class="card" id="mine"></div>
+  <details class="card add"><summary>Хабарламаларды қолмен қосу (WhatsApp)</summary>
+    <p class="mut">Кестесіз келген нәтижелер үшін: хабарламаларды осында қой, біреуін де, бүкіл топ чатын да болады. Бет кодтарды өзі тауып алады.</p>
+    <label for="in">Хабарламалар</label><textarea id="in" placeholder="JZ1.… коды бар хабарламаларды қой"></textarea>
+    <div class="g"><button class="main" id="go">Нәтижелерге қосу</button><button id="clr">Осы браузерден тазалау</button></div><p class="err" id="er" role="status"></p></details>
 </main>
 <script src="assets/lib/katex/katex.min.js"></script>
 <script src="assets/quiz.js?v=2"></script>
@@ -39,37 +48,85 @@ await known();
 let codes = get('juz40-results', []);
 const copy = async (b, t) => { try { await navigator.clipboard.writeText(t); } catch (e) { const a = el('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); } const o = b.textContent; b.textContent = 'Көшірілді ✓'; setTimeout(() => { b.textContent = o; }, 1800); };
 const date = s => new Date(s * 1000).toLocaleString('ru-RU', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'});
-async function draw() {
-  await known(); list();
-  const R = []; for (const c of codes) try { R.push(await Quiz.decodeResult(c, T)); } catch (e) {}
-  const O = $('#out'); O.innerHTML = ''; const by = new Map(); R.forEach(r => { if (!by.has(r.tid)) by.set(r.tid, []); by.get(r.tid).push(r); });
-  for (const [tid, a] of by) {
-    const t = T.get(tid); const cnt = {}; a.sort((x, y) => x.ts - y.ts).forEach(r => { const k = r.name.toLowerCase(); r.attempt = cnt[k] = (cnt[k] || 0) + 1; }); a.sort((x, y) => y.score - x.score || x.sec - y.sec);
-    const real = a.filter(r => r.valid !== false), best = new Map(); real.forEach(r => { const k = r.name.toLowerCase(), b = best.get(k); if (!b || r.ts < b.ts) best.set(k, r); }); const F = [...best.values()];
-    O.append(el('h2', null, t ? t.title || t.subject : 'Белгісіз тест (' + tid + ')'));
-    const miss0 = t && t.names.length ? t.names.filter(n => !best.has(n.toLowerCase())) : [];
-    O.append(el('p', 'mut', (t && t.names.length ? `Тізімнен ${t.names.length - miss0.length} / ${t.names.length} оқушы тапсырды` + (best.size > t.names.length - miss0.length ? `, тізімде жоқ: ${best.size - t.names.length + miss0.length}` : '') : `${best.size} оқушы тапсырды`) + (F.length ? ` · бірінші талпыныстың орташасы ${(F.reduce((s, r) => s + r.score, 0) / F.length).toFixed(1).replace('.', ',')} / ${a[0].n}` : '')));
-    const c = el('div', 'card'), w = el('div', 'tw'), tb = el('table', 'res'), h = el('tr'); ['№', 'Оқушы', 'Балл', '%', 'Уақыт', 'Талпыныс', 'Тапсырды'].forEach(x => h.appendChild(el('th', null, x))); tb.appendChild(h);
-    a.forEach((r, i) => { const tr = el('tr'); [i + 1, r.name, `${r.score} / ${r.n}`, Math.round(r.score / r.n * 100), Quiz.mmss(r.sec), r.attempt, date(r.ts)].forEach(x => tr.appendChild(el('td', null, x))); if (r.valid === false) tr.children[1].appendChild(el('div', 'bad', 'код өзгертілген')); tb.appendChild(tr); });
-    w.appendChild(tb); const g = el('div', 'g'), b = el('button', null, 'Кестені көшіру (Google Sheets, Excel)');
-    b.onclick = () => copy(b, [['№', 'Оқушы', 'Балл', 'Барлығы', '%', 'Уақыт', 'Талпыныс', 'Тапсырды'], ...a.map((r, i) => [i + 1, r.name.replace(/^[=+@-]/, "'$&"), r.score, r.n, Math.round(r.score / r.n * 100), Quiz.mmss(r.sec), r.attempt, date(r.ts)])].map(x => x.join('\t')).join('\n')); g.appendChild(b); c.append(w, g); O.appendChild(c);
-    if (miss0.length) { const d = el('div', 'card'); d.style.marginTop = '12px'; d.append(el('b', null, `Әлі тапсырмағандар: ${miss0.length}`), el('p', null, miss0.join(', '))); const cb = el('button', null, 'Тізімді көшіру'); cb.onclick = () => copy(cb, miss0.join('\n')); d.children[1].style.margin = '6px 0 12px'; d.appendChild(cb); O.appendChild(d); }
-    if (t && F.length) {
-      const miss = t.q.map((_, i) => [i, F.filter(r => !r.ok[i]).length]).filter(x => x[1]).sort((x, y) => y[1] - x[1]).slice(0, 7);
-      if (miss.length) try { const it = await Quiz.loadTest(t); O.appendChild(el('h2', null, 'Ең көп қате кеткен сұрақтар')); miss.forEach(([i, n]) => { const d = el('div', 'card hq'), b = el('b', null, `${n} / ${F.length}`); b.appendChild(el('small', null, 'қате')); const x = el('div'); x.style.minWidth = 0; x.append(el('div', 'mut', it[i].t), Quiz.question(it[i], t)); const an = el('p'); an.style.margin = '8px 0 0'; an.append('Дұрыс жауап: ', Quiz.option(it[i], it[i].a, t)); x.appendChild(an); d.append(b, x); O.appendChild(d); }); } catch (e) {}
-    } else if (!t) O.appendChild(el('p', 'mut', 'Бұл тест осы браузерде жасалмаған. Тесттің сілтемесін де жоғарыдағы өріске қойсаң, атауы мен қиын сұрақтары шығады.'));
-  }
+/* ---- нәтижелер: күн не пән бойынша топтар → тест → қойындылар ---- */
+let mode = get('juz40-rmode', 'day'), find = '', showHid = false; const hid = new Set(get('juz40-hidden', []));
+const openG = new Map(), openT = new Map();          // қайта салғанда ашық тұрғандар жабылып қалмауы үшін
+const AI = ['қаңтар', 'ақпан', 'наурыз', 'сәуір', 'мамыр', 'маусым', 'шілде', 'тамыз', 'қыркүйек', 'қазан', 'қараша', 'желтоқсан'], KUN = ['жексенбі', 'дүйсенбі', 'сейсенбі', 'сәрсенбі', 'бейсенбі', 'жұма', 'сенбі'];
+const dkey = s => { const d = new Date(s * 1000); return d.getFullYear() * 10000 + d.getMonth() * 100 + d.getDate(); };
+const dname = s => { const d = new Date(s * 1000), n = Date.now() / 1000, t = `${d.getDate()} ${AI[d.getMonth()]}${d.getFullYear() === new Date().getFullYear() ? '' : ' ' + d.getFullYear()}`; return dkey(s) === dkey(n) ? 'Бүгін, ' + t : dkey(s) === dkey(n - 86400) ? 'Кеше, ' + t : `${t}, ${KUN[d.getDay()]}`; };
+const pct = r => Math.round(r.score / r.n * 100), short = t => t.title && t.title.startsWith(t.subject + ' · ') ? t.title.slice(t.subject.length + 3) : t.title || t.subject;
+async function collect() {
+  await known(); const by = new Map(mine.filter(m => m.tid).map(m => [m.tid, []]));
+  for (const c of codes) try { const r = await Quiz.decodeResult(c, T); r.code = c; if (!by.has(r.tid)) by.set(r.tid, []); by.get(r.tid).push(r); } catch (e) {}
+  return [...by].map(([tid, a]) => {
+    const t = T.get(tid), cnt = {}, best = new Map(); a.sort((x, y) => x.ts - y.ts).forEach(r => { const k = r.name.toLowerCase(); r.attempt = cnt[k] = (cnt[k] || 0) + 1; if (r.valid !== false && !best.has(k)) best.set(k, r); });
+    const F = [...best.values()], miss = t ? t.names.filter(n => !best.has(n.toLowerCase())) : [], ts = t ? t.ts : a[0].ts;
+    a.sort((x, y) => y.score - x.score || x.sec - y.sec);
+    return {tid, t, a, F, miss, ts, avg: F.length ? Math.round(F.reduce((s, r) => s + pct(r), 0) / F.length) : null, title: t ? t.title || t.subject : 'Белгісіз тест', subject: t ? t.subject : 'Белгісіз тесттер', week: t ? Math.min(...t.q.map(q => q.w)) : 0, wn: t ? new Set(t.q.map(q => q.w)).size : 0};
+  });
 }
+let turn = 0;
+async function draw() {
+  const my = ++turn, all = await collect(); if (my !== turn) return;
+  const O = $('#out'); O.innerHTML = ''; $('#tools').hidden = !all.length;
+  document.querySelectorAll('#mode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === mode));
+  const f = find.trim().toLowerCase(), H = all.filter(x => hid.has(x.tid)).length;
+  let L = all.filter(x => showHid || !hid.has(x.tid)); if (f) L = L.filter(x => x.title.toLowerCase().includes(f) || x.a.some(r => r.name.toLowerCase().includes(f)) || x.miss.some(n => n.toLowerCase().includes(f)));
+  if (!all.length) O.appendChild(el('p', 'card mut', 'Әзірге тест жоқ. Басты бетте сұрақтарды құрастырып, «Оқушыларға сілтеме жасау» батырмасын бас.'));
+  else if (!L.length) O.appendChild(el('p', 'card mut', f ? 'Ештеңе табылмады. Басқа ат не тақырып жазып көр.' : 'Барлық тест жасырылған.'));
+  const gs = new Map(); L.sort((x, y) => mode === 'day' ? y.ts - x.ts : !x.t - !y.t || x.subject.localeCompare(y.subject, 'kk') || (x.wn > 1) - (y.wn > 1) || x.week - y.week || y.ts - x.ts);
+  L.forEach(x => { const k = mode === 'day' ? 'd' + dkey(x.ts) : x.subject; if (!gs.has(k)) gs.set(k, []); gs.get(k).push(x); });
+  let first = true;
+  for (const [k, xs] of gs) {
+    const d = el('details', 'gr'), sm = el('summary'); sm.append(el('b', null, mode === 'day' ? dname(xs[0].ts) : k), el('span', 'mut', `${xs.length} тест`)); d.appendChild(sm);
+    d.open = f ? true : openG.has(k) ? openG.get(k) : first; first = false; sm.onclick = () => openG.set(k, !d.open);
+    xs.forEach(x => d.appendChild(test(x, f))); O.appendChild(d);
+  }
+  if (H) { const b = el('button', 'lnk', showHid ? 'Жасырылғандарды көрсетпеу' : `Жасырылған тесттер: ${H}. Көрсету`); b.onclick = () => { showHid = !showHid; draw(); }; O.appendChild(b); }
+}
+function test(x, f) {
+  const {t, a, F, miss} = x, d = el('details', 'ts'), sm = el('summary'), l = el('span', 'tn');
+  l.append(el('b', null, mode === 'day' ? x.title : t ? short(t) : x.title), el('small', null, [mode === 'day' ? date(x.ts).split(', ')[1] : dname(x.ts), (t ? t.q.length : a[0].n) + ' сұрақ', t && t.names.length ? `тапсырды: ${t.names.length - miss.length} / ${t.names.length}` : F.length ? `тапсырды: ${F.length}` : 'әлі ешкім тапсырмады'].join(' · ')));
+  const v = el('span', 'av' + (x.avg == null ? ' no' : x.avg >= 70 ? ' hi' : x.avg >= 40 ? ' md' : ' lo'), x.avg == null ? '—' : x.avg + '%'); v.title = 'Бірінші талпыныстың орташасы'; sm.append(l, v); d.appendChild(sm);
+  const body = el('div', 'tb'); d.appendChild(body); let tab = 'res';
+  const fill = () => {
+    body.innerHTML = ''; const bar = el('div', 'fl'), pane = el('div');
+    const mk = (k, n) => { const b = el('button', null, n); b.setAttribute('aria-pressed', tab === k); b.onclick = () => { tab = k; openT.set(x.tid, k); fill(); }; bar.appendChild(b); };
+    if (a.length) mk('res', `Оқушылар · ${a.length}`); if (miss.length) mk('miss', `Тапсырмағандар · ${miss.length}`); if (t && F.length) mk('hard', 'Қиын сұрақтар');
+    if (!a.length && tab !== 'miss') tab = miss.length ? 'miss' : ''; if (tab === 'miss' && !miss.length || tab === 'hard' && !(t && F.length)) tab = 'res'; if (tab === 'miss' && bar.children.length === 1) bar.firstChild.setAttribute('aria-pressed', true);
+    body.append(bar, pane); if (tab === 'res' && a.length) results(pane, a, f); else if (tab === 'miss') missing(pane, miss); else if (tab === 'hard') hard(pane, x); else pane.appendChild(el('p', 'mut', 'Нәтиже әлі түскен жоқ.'));
+    const g = el('div', 'g'), m = mine.find(y => y.tid === x.tid);
+    if (m) { const b = el('button', null, 'Тест сілтемесін көшіру'); b.onclick = () => copy(b, m.url); g.appendChild(b); }
+    const h = el('button', null, hid.has(x.tid) ? 'Қайта көрсету' : 'Тізімнен жасыру'); h.onclick = () => { hid.has(x.tid) ? hid.delete(x.tid) : hid.add(x.tid); set('juz40-hidden', [...hid]); draw(); }; g.appendChild(h); body.appendChild(g);
+    if (!t) body.appendChild(el('p', 'mut', 'Бұл тест басқа браузерде жасалған. Сілтемесін төмендегі «Хабарламаларды қолмен қосу» өрісіне қойсаң, атауы мен қиын сұрақтары шығады.'));
+  };
+  if (openT.has(x.tid)) { d.open = true; tab = openT.get(x.tid); fill(); }
+  sm.onclick = () => { if (d.open) openT.delete(x.tid); else { tab = 'res'; openT.set(x.tid, tab); fill(); } };
+  return d;
+}
+function results(P, a, f) {
+  const w = el('div', 'tw'), tb = el('table', 'res'), h = el('tr'), HD = ['№', 'Оқушы', 'Балл', '%', 'Уақыт', 'Талпыныс', 'Тапсырды']; HD.forEach(x => h.appendChild(el('th', null, x))); tb.appendChild(h);
+  a.forEach((r, i) => { const tr = el('tr', f && r.name.toLowerCase().includes(f) ? 'hit' : ''); [i + 1, r.name, `${r.score} / ${r.n}`, pct(r), Quiz.mmss(r.sec), r.attempt, date(r.ts)].forEach(x => tr.appendChild(el('td', null, x))); if (r.valid === false) tr.children[1].appendChild(el('div', 'bad', 'код өзгертілген')); tb.appendChild(tr); });
+  w.appendChild(tb); const g = el('div', 'g'), b = el('button', null, 'Кестені көшіру (Google Sheets, Excel)');
+  b.onclick = () => copy(b, [['№', 'Оқушы', 'Балл', 'Барлығы', '%', 'Уақыт', 'Талпыныс', 'Тапсырды'], ...a.map((r, i) => [i + 1, r.name.replace(/^[=+@-]/, "'$&"), r.score, r.n, pct(r), Quiz.mmss(r.sec), r.attempt, date(r.ts)])].map(x => x.join('\t')).join('\n')); g.appendChild(b); P.append(w, g);
+}
+function missing(P, m) { const o = el('ol', 'ms'); m.forEach(n => o.appendChild(el('li', null, n))); const g = el('div', 'g'), b = el('button', null, 'Тізімді көшіру'); b.onclick = () => copy(b, m.join('\n')); g.appendChild(b); P.append(o, g); }
+async function hard(P, {t, F}) {
+  const m = t.q.map((_, i) => [i, F.filter(r => !r.ok[i]).length]).filter(x => x[1]).sort((x, y) => y[1] - x[1]).slice(0, 7);
+  if (!m.length) { P.appendChild(el('p', 'mut', 'Ешкім қате жібермеген.')); return; } P.appendChild(el('p', 'mut', 'Сұрақтар жүктелуде…'));
+  try { const it = await Quiz.loadTest(t); P.innerHTML = ''; m.forEach(([i, n]) => { const d = el('div', 'hq'), b = el('b', null, `${n} / ${F.length}`); b.appendChild(el('small', null, 'қате')); const x = el('div'); x.style.minWidth = 0; x.append(el('div', 'mut', it[i].t), Quiz.question(it[i], t)); const an = el('p'); an.style.margin = '8px 0 0'; an.append('Дұрыс жауап: ', Quiz.option(it[i], it[i].a, t)); x.appendChild(an); d.append(b, x); P.appendChild(d); }); }
+  catch (e) { P.innerHTML = ''; P.appendChild(el('p', 'mut', 'Сұрақтар жүктелмеді. Интернетті тексер; тест ескі болса, оның сұрақтары жаңартылған болуы мүмкін.')); }
+}
+document.querySelectorAll('#mode button').forEach(b => { b.onclick = () => { mode = b.dataset.m; set('juz40-rmode', mode); openG.clear(); draw(); }; });
+let ft = 0; $('#find').oninput = e => { clearTimeout(ft); ft = setTimeout(() => { find = e.target.value; draw(); }, 200); };
 $('#go').onclick = async () => {
   const s = $('#in').value; let n = 0, k = 0;
   for (const u of s.match(/https?:\/\/\S*test\.html#[\w-]+/g) || []) try { const t = await add(u); if (!mine.some(m => m.tid === t.tid)) { mine.unshift({title: t.title || t.subject, url: u, ts: t.ts, n: t.q.length, tid: t.tid}); k++; } } catch (e) {}
-  if (k) { set('juz40-tests', mine.slice(0, 100)); list(); }
+  if (k) { set('juz40-tests', mine.slice(0, 100)); }
   for (const c of new Set(s.match(/JZ1\.[\w-]{20,}/g) || [])) try { await Quiz.decodeResult(c); if (!codes.includes(c)) { codes.push(c); n++; } } catch (e) {}
   set('juz40-results', codes); $('#er').style.color = n || k ? 'var(--ok)' : ''; $('#er').textContent = n || k ? `${n} жаңа нәтиже қосылды.` : 'Жаңа нәтиже коды табылмады. Хабарламаны толық көшіргеніңді тексер.'; if (n || k) $('#in').value = ''; draw();
 };
 $('#clr').onclick = () => { if (codes.length && confirm('Жиналған нәтижелер осы браузерден өшіріледі. Өшіреміз бе?')) { codes = []; set('juz40-results', codes); $('#er').textContent = ''; draw(); } };
-function list() { const L = $('#mine'); L.innerHTML = ''; if (!mine.length) L.appendChild(el('p', 'mut', 'Әзірге тест жоқ. Басты бетте сұрақтарды құрастырып, «Оқушыларға сілтеме» батырмасын бас.')).style.margin = 0;
-  mine.forEach(m => { const r = el('div', 'tl'), d = el('div'); d.append(el('b', null, m.title), el('small', null, `${m.n} сұрақ · ${date(m.ts)}`)); const b = el('button', null, 'Сілтемені көшіру'); b.onclick = () => copy(b, m.url); r.append(d, b); L.appendChild(r); }); }
 /* ---- Google кесте ---- */
 let G = get('juz40-sheet', null), K = get('juz40-sheetkey', '');
 if (!K) { K = Quiz.b64u(crypto.getRandomValues(new Uint8Array(15))); set('juz40-sheetkey', K); }
@@ -103,7 +160,7 @@ function sheetUI() {
     ok.disabled = false; ok.textContent = 'Тексеріп қосу'; };
   d.append(ol, cb, f); B.appendChild(d);
 }
-list(); draw(); sheetUI(); pull(true);
+sheetUI(); draw(); pull(true);
 })();
 </script>
 </body>

@@ -314,6 +314,9 @@ function bind() {
   $('#prnt').onclick = () => printOut(true, true);
   $('#txtA').onclick = txt;
   $('#pdfH').onclick = downloadHelper;
+  // панель биіктігі: экранда көрініп тұрған орынға дәл сыяды (бет басында шапка тұрғанда да)
+  const fit = () => { const p = $('.panel'); p.style.setProperty('--ph', Math.max(320, innerHeight - Math.max(16, p.getBoundingClientRect().top) - 16) + 'px'); };
+  addEventListener('scroll', fit, {passive: true}); addEventListener('resize', fit); addEventListener('hashchange', () => setTimeout(fit, 60)); setTimeout(fit, 60); $('#go').addEventListener('click', () => setTimeout(fit, 60));
   $('#olGo').onclick = onlineTest;
   $('#exSec').value = st.sec || 30;
   $('#exSec').onchange = e => { st.sec = +e.target.value; save(); };
@@ -385,6 +388,7 @@ function render() {
   });
   requestAnimationFrame(scaleThumbs);
   $('#dl').hidden = false;
+  const pn = $('.panel'); if (pn.scrollHeight > pn.clientHeight + 4) pn.scrollTo({top: $('#dl').offsetTop - pn.offsetTop - 70, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});   // жүктеу мен онлайн тест батырмалары бірден көрінсін
 }
 function thumb(s, it, idx, label) {
   const t = el('div', 'thumb'), sc = el('div', 'sc');
