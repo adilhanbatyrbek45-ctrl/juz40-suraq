@@ -613,7 +613,7 @@ function onlineTest() {
       const url = new URL('test.html', location.href.split('#')[0]).href.split('?')[0] + '#' + code;
       let all = []; try { all = JSON.parse(localStorage.getItem('juz40-tests')) || []; } catch (x) {}
       all.unshift({title: title.value.trim() || sb.name, url, ts: t.ts, n: its.length}); localStorage.setItem('juz40-tests', JSON.stringify(all.slice(0, 100)));
-      const msg = `📝 ${title.value.trim() || sb.name}\n${its.length} сұрақ${t.min ? `, ${t.min} минут` : ''}. Сілтемені ашып, аты-жөніңді жаз да, баста.${sid ? '' : ' Соңында нәтижені маған жібер.'}\n\n${url}`;
+      const msg = `📝 ${title.value.trim() || sb.name}\n${its.length} сұрақ${t.min ? `, ${t.min} минут` : ''}. Сілтемені ашып, ${names.length ? 'тізімнен өзіңді тауып' : 'аты-жөніңді жазып'}, бастай берсең болады 😊${sid ? '' : ' Біткен соң нәтижеңді маған жібере салсаң, жақсы болар еді.'}\n\n${url}`;
       f.remove(); const row = el('div', 'exrow'), link = (x, h) => { const a = el('a', 'exb', x); a.href = h; a.target = '_blank'; a.rel = 'noopener'; return a; };
       const cp = el('button', 'exb main', 'Хабарламаны көшіру'); cp.onclick = async () => { try { await navigator.clipboard.writeText(msg); } catch (x) { const a = el('textarea'); a.value = msg; box.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); } cp.textContent = 'Көшірілді ✓'; };
       row.append(cp, link('WhatsApp-қа жіберу', Quiz.wa('', msg)), link('Өзім көріп шығу', url));
