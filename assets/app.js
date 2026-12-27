@@ -347,6 +347,7 @@ function bind() {
   const fit = () => { const p = $('.panel'); p.style.setProperty('--ph', Math.max(320, innerHeight - Math.max(16, p.getBoundingClientRect().top) - 16) + 'px'); };
   addEventListener('scroll', fit, {passive: true}); addEventListener('resize', fit); addEventListener('hashchange', () => setTimeout(fit, 60)); setTimeout(fit, 60); $('#go').addEventListener('click', () => setTimeout(fit, 60));
   $('#olGo').onclick = onlineTest;
+  $('#mgGo').onclick = openGame;
   $('#exSec').value = st.sec || 30;
   $('#exSec').onchange = e => { st.sec = +e.target.value; save(); };
   document.querySelectorAll('#exq button').forEach(b => { b.onclick = () => exportTo(b.dataset.x); });
@@ -596,6 +597,17 @@ function exportTo(k) {
   if (anyTex) warn.push('Формулалар қарапайым мәтінге айналдырылды: x², √5, (x + 1)/2.');
   box.append(ol, row); warn.forEach(w => box.appendChild(el('p', 'exw', w)));
   $('#exDlg').showModal();
+}
+
+/* ---------- «Миллионға жол» ойыны (assets/game.js): таңдалған апталардың бүкіл базасынан ойнайды ---------- */
+function openGame() {
+  if (busy || !parts.length || !window.MGame) return;
+  const all = parts.flatMap(p => p.weeks.flatMap(w => bank(w, p.subj).items.filter(x => !p.tps || p.tps.includes(x.tn)).map(x => Object.assign({w, sj: p.subj}, x))));
+  const pools = {A: [], B: [], C: []}; all.forEach(x => pools[x.l].push(x));
+  MGame.open({pools, title: setName(true), name: it => (isC() ? SUBJ[it.sj].name + ' · ' : '') + it.t,
+    q: it => { const d = el('div'), t = sbOf(it).tex ? tex(el('div'), it.q) : el('div', null, it.q); d.appendChild(t); if (it.code) d.appendChild(el('pre', null, it.code)); if (it.tbl) d.appendChild(tblEl(it.tbl, '')); if (it.qa) d.appendChild(el('div', null, it.qa)); (it.img || []).forEach(src => { const im = el('img', 'mgfig'); im.src = src; im.alt = 'Сұрақтың суреті'; im.onload = () => window.dispatchEvent(new Event('resize')); d.appendChild(im); }); return d; },
+    o: (it, i) => sbOf(it).tex ? tex(el('span'), it.o[i], !sbOf(it).mixed) : el('span', it.code ? 'mono' : '', it.o[i]),
+    t: (it, x) => sbOf(it).tex ? tex(el('span'), x) : el('span', null, x)});
 }
 
 /* ---------- онлайн тест сілтемесі (assets/quiz.js, test.html) ---------- */
