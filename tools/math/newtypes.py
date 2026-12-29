@@ -451,12 +451,12 @@ def make(fn, r):
             z = N(z)
             if z != A and z not in W: W.append(z)
         if len(W) < 3: continue
-        W = W[:3]; o = [A] + W; r.shuffle(o); q = re.sub(r'\+-', '-', q)
+        W = W[:3]; o = [A] + W; r.shuffle(o); q = re.sub(r'\+-', '-', q).replace("\\'", "'")
         e = re.sub(r'(-|=|\\cdot)\((\d+)\)(?!\^)', lambda m: m[1] + (' ' if m[1][-1] == 't' else '') + m[2], re.sub(r'\+-', '-', e)).replace("\\'", "'")
         return dict(q=q, o=o, a=o.index(A), e=e, f=f)
     raise RuntimeError(fn.__code__.co_firstlineno)
 def main():
-    r = random.Random(20261229); PER = 2
+    r = random.Random(20261229 + len(G)); PER = 2
     B = {}
     for w in sorted({g[0] for g in G}):
         p = f'{D}/m{w:02}.js'; t = open(p, encoding='utf8').read(); m = re.search(r'QBANK\["\w+"\]=', t); o, e = json.JSONDecoder().raw_decode(t, m.end()); B[w] = (p, t[:m.end()], o, t[e:])
