@@ -360,8 +360,9 @@ function relabel() {
 }
 
 /* бір есеп үлгісінің (g) сан нұсқалары жиынтыққа қатар түспеуі үшін: алдымен әр үлгіден бір-бірден, сосын екіншілері */
-function spread(a) {
-  const c = {}, k = new Map(a.map(x => [x, x.g ? (c[x.g] = (c[x.g] || 0) + 1) : 1]));
+const gKey = x => x.g ? (/^t[0-9a-f]{6}$/.test(x.g) ? x.g : x.w + ':' + x.g) : '';   // tools/typetag.py қойған g — барлық аптаға ортақ, қалғаны — апта ішінде
+function spread(a, used) {          // used — жиынтыққа басқа деңгей мен аптадан түсіп қойған үлгілер
+  const c = {}, k = new Map(a.map(x => { const g = gKey(x); return [x, g ? (c[g] = (c[g] === undefined ? used[g] || 0 : c[g]) + 1) : 1]; }));
   return a.slice().sort((x, y) => k.get(x) - k.get(y));
 }
 async function build() {
@@ -374,7 +375,7 @@ async function build() {
   try { await Promise.all(ws.map(loadWeek)); } catch (e) { $('#summary').textContent = 'Кейбір апталардың сұрақтары жүктелмеді.'; return; }
   const seed = parseInt($('#seed').value) || 1;
   const r = rng(seed * 7919 + ws.reduce((s, w) => s * 31 + w, {hist: 11, bio: 13, chem: 17, msav: 19, geom: 23, geo: 29, wh: 31, adeb: 37, kaz: 41, law: 43, phys: 47, rus: 53, eng: 59, lit: 61}[st.subj] || 7));
-  let pick = [];
+  let pick = []; const used = {};
   const tm = topicMode(), units = tm ? st.tp.slice() : ws;
   const poolOf = (u, L) => tm ? ws.flatMap(w => bank(w).items.filter(i => i.tn === u && i.l === L).map(i => Object.assign({w, sj: st.subj}, i)))
                              : bank(u).items.filter(i => i.l === L).map(i => Object.assign({w: u, sj: st.subj}, i));
@@ -389,7 +390,7 @@ async function build() {
       open = open.filter(u => share[u] < P[u].length);
     }
     let lv = [];
-    for (const u of units) lv = lv.concat(spread(shuffle(P[u], r)).slice(0, share[u]));
+    for (const u of units) { const got = spread(shuffle(P[u], r), used).slice(0, share[u]); got.forEach(x => { const g = gKey(x); if (g) used[g] = (used[g] || 0) + 1; }); lv = lv.concat(got); }
     pick = pick.concat(units.length > 1 ? shuffle(lv, r) : lv);
   }
   if (st.ord === 'mix') pick = shuffle(pick, r);
@@ -448,7 +449,7 @@ function swap(i) {
   const used = new Set(sel.map(x => x.id));
   const P = partOf(cur), pool = bank(cur.w, cur.sj).items.filter(x => x.l === cur.l && !used.has(x.id) && (!P.tps || x.tn === cur.tn));
   if (!pool.length) { alert('Бұл апта мен деңгейде бос сұрақ қалмады.'); return; }
-  const ug = new Set(sel.filter((x, j) => j !== i && x.w === cur.w && x.sj === cur.sj && x.g).map(x => x.g)), fresh = pool.filter(x => !x.g || !ug.has(x.g) && x.g !== cur.g);
+  const ug = new Set(sel.filter((x, j) => j !== i && x.sj === cur.sj && x.g).map(gKey)), fresh = pool.map(x => Object.assign({w: cur.w}, x)).filter(x => !x.g || !ug.has(gKey(x)) && gKey(x) !== gKey(cur));
   if (fresh.length) pool.splice(0, pool.length, ...fresh);
   sel[i] = Object.assign({w: cur.w, sj: cur.sj}, pool[Math.floor(Math.random() * pool.length)]);
   const pt = parts.find(p => p.subj === cur.sj); pt.items[pt.items.indexOf(cur)] = sel[i]; if (!String(pt.seed).endsWith('*')) pt.seed += '*';
