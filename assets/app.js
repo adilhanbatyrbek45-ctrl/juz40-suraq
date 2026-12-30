@@ -4,7 +4,7 @@ const $ = s => document.querySelector(s);
 const LS = 'juz40-qgen-v1';
 /* subjects: each has its own weeks list, data files and slide theme */
 const SUBJ = {
-  inf: {name: 'Информатика', short: 'Информатика', file: w => `data/w${pad(w)}.js`, key: w => w, weeks: () => window.WEEKS, cls: '', icon: 'assets/icon.png'},
+  inf: {name: 'Информатика', short: 'Информатика', file: w => `data/w${pad(w)}.js`, key: w => w, weeks: () => window.WEEKS, cls: '', icon: 'assets/icon.png', topics: () => window.ITOPICS, tpWeek: true},
   hist: {name: 'Қазақстан тарихы', short: 'Тарих', file: w => `data/hist/h${pad(w)}.js`, key: w => 'h' + w, weeks: () => window.HWEEKS, cls: 'hist', icon: 'assets/icon_hist.png', eras: () => window.HERAS},
   math: {name: 'Математика', short: 'Математика', file: w => `data/math/m${pad(w)}.js`, key: w => 'm' + w, weeks: () => window.MWEEKS, cls: 'math', icon: 'assets/icon_math.png', tex: true},
   bio: {name: 'Биология', short: 'Биология', file: w => `data/bio/b${pad(w)}.js`, key: w => 'b' + w, weeks: () => window.BWEEKS, cls: 'bio', icon: 'assets/icon_bio.png'},
@@ -135,10 +135,16 @@ async function gate() {
     };
   });
 }
+/* информатика: сұрақтың тақырыбы data/itopics.js картасынан алынады (tools/inf/topics.py жасайды) */
+function tagInf(w) {
+  const by = {}, m = (window.ITMAP || {})[w] || {};
+  Object.keys(m).forEach(n => m[n].split(' ').forEach(k => { by[k] = +n; }));
+  bank(w, 'inf').items.forEach(i => { const t = window.ITOPICS.find(x => x.n === by[i.id[4] + i.id.slice(6)]); if (t) { i.tn = t.n; i.t = t.title; } });
+}
 function loadWeek(w) {
   const subj = st.subj, sb = SUBJ[subj];
   if (bank(w, subj)) return Promise.resolve(bank(w, subj));
-  return fetchDec(sb.file(w)).then(src => { (new Function(src))(); if (!bank(w, subj)) throw new Error('bank'); return bank(w, subj); });
+  return fetchDec(sb.file(w)).then(src => { (new Function(src))(); if (!bank(w, subj)) throw new Error('bank'); if (subj === 'inf') tagInf(w); return bank(w, subj); });
 }
 
 /* ---------- slide builders ---------- */
@@ -250,14 +256,19 @@ function fillWeeks() {
   $('#selTitle').textContent = eraMode() ? '1. Дәуірлер' : topicMode() ? (S().tpHead || '1. Тақырыптар') : '1. Апталар (тақырыптар)';
   $('#subTitle').textContent = S().name;
   if (topicMode()) {
-    let lastM = 0;
+    let lastM = 0, lastW = 0;
     TP().slice().sort((a, b) => a.home - b.home || a.n - b.n).forEach(t => {
       const wi = wInfo(t.home);
       if (wi && wi.m !== lastM) { lastM = wi.m; box.appendChild(el('div', 'tpm', `${wi.m}-ай`)); }
+      if (sb.tpWeek && t.home !== lastW) {          // апта тақырыпшасы: басса, аптаның барлық тақырыбы таңдалады не алынады
+        lastW = t.home; const hw = t.home, wb = el('button', 'tpw', `${wi.n}-апта. ${wi.title}`); wb.type = 'button'; wb.title = 'Осы аптаның барлық тақырыбын таңдау / алып тастау';
+        wb.onclick = () => { const ns = TP().filter(x => x.home === hw).map(x => x.n), all = ns.every(n => st.tp.includes(n)); st.tp = (all ? st.tp.filter(n => !ns.includes(n)) : [...new Set([...st.tp, ...ns])]).sort((a, b) => a - b); box.querySelectorAll('input').forEach(i => { i.checked = st.tp.includes(+i.value); }); save(); showWeek(); };
+        box.appendChild(wb);
+      }
       const lab = el('label', 'wk tp'); lab.title = `${t.title} · A ${t.cnt.A} · B ${t.cnt.B} · C ${t.cnt.C}`;
       const cb = el('input'); cb.type = 'checkbox'; cb.value = t.n; cb.checked = st.tp.includes(t.n);
       cb.onchange = () => { st.tp = [...box.querySelectorAll('input:checked')].map(i => +i.value).sort((a, b) => a - b); save(); showWeek(); };
-      lab.append(cb, el('b', null, t.n), el('span', null, t.title), el('em', null, `${t.home}-апта · ${t.cnt.A + t.cnt.B + t.cnt.C}`));
+      lab.append(cb, el('b', null, t.n), el('span', null, t.title), el('em', null, `${sb.tpWeek ? '' : t.home + '-апта · '}${t.cnt.A + t.cnt.B + t.cnt.C}`));
       box.appendChild(lab);
     });
   } else if (eraMode()) {
@@ -827,6 +838,8 @@ function route(onChange) {
   document.body.classList.toggle('t-lit', on && k === 'lit');
   if (!on) { home(); $('#subTitle').textContent = 'Пәнді таңда'; return; }
   if (st.subj !== k && onChange) onChange();
+  if (st.subj !== k) { st.tpBy = st.tpBy || {}; st.tpBy[st.subj] = st.tp; st.tp = st.tpBy[k] || [1]; }          // әр пәннің таңдалған тақырыптары бөлек сақталады
+  if (SUBJ[k].topics) st.tp = st.tp.filter(n => SUBJ[k].topics().some(t => t.n === n));
   st.subj = k; if (!st.wk[k]) st.wk[k] = [1];
   const cp = combo && parts.find(p => p.subj === k); if (cp) ['A', 'B', 'C'].forEach(L => { st['n' + L] = cp.cnt[L]; $('#n' + L).value = cp.cnt[L]; });   // жинақтағы пәннің сақталған саны
   save(); fillWeeks(); comboUI();

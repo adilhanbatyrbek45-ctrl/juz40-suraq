@@ -17,6 +17,8 @@ try {
   console.error(e);
   return e.message === 'gone' || e.name === 'OperationError' ? fail('Тест ескірген', 'Бұл тесттің сұрақтары жаңартылған. Кураторыңнан жаңа сілтеме сұра.') : fail('Тест жүктелмеді', 'Интернетті тексеріп, қайта көр.', true);
 }
+/* информатика: нәтижедегі тақырып атауы data/itopics.js картасынан */
+if (window.ITMAP) items.forEach(it => { const m = /^W(\d\d)-([ABC])-(\d+)$/.exec(it.id || ''); if (!m) return; const W = ITMAP[+m[1]] || {}, n = Object.keys(W).find(k => W[k].split(' ').includes(m[2] + m[3])); if (n) it.t = ITOPICS.find(x => x.n === +n).title; });
 const N = items.length, LS = 'juz40t-' + T.tid;
 let st = null; try { st = JSON.parse(localStorage.getItem(LS)); } catch (e) {}
 if (!st || !Array.isArray(st.ans)) st = {name: '', attempt: 0, ans: []};
